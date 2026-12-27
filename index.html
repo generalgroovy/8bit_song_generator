@@ -48,9 +48,16 @@
     .field .value { color:var(--text); font-variant-numeric:tabular-nums; }
     select,input[type="number"],input[type="text"] { color:var(--text); background:var(--panel-2); border:1px solid var(--border); padding:8px 10px; font-size:.9rem; min-width:0; }
     input[type="range"] { width:100%; min-height:32px; margin:0; accent-color:var(--accent); cursor:pointer; }
+    #unmuteTrack { align-self:end; margin-bottom:10px; padding-inline:4px; }
     .compose-actions { margin:6px 0 14px; }
     .toggle { min-height:44px; display:flex; align-items:center; gap:8px; background:var(--panel-2); border:1px solid var(--border); border-radius:4px; padding:8px 10px; font-size:.86rem; cursor:pointer; }
     .toggle:has(input:not(:checked)) { color:var(--muted); background:transparent; }
+    .layer-head { margin-bottom:8px; }
+    .section .layer-head h2 { margin:0; }
+    .layer-head button { width:auto; font-size:.82rem; }
+    #layerStatus { display:block; font-size:.8rem; color:var(--muted); }
+    #layerStatus[data-muted], #layerLink { color:var(--accent); }
+    #leadToggle { scroll-margin-block:110px; }
     .export-row { margin-top:10px; }
     .small,.project-info p { color:var(--muted); line-height:1.5; font-size:.84rem; }
     .main { display:grid; gap:16px; align-content:start; min-width:0; }
@@ -113,7 +120,7 @@
           <button id="playBtn" aria-describedby="transportHint">▶ Play loop</button>
           <button id="stopBtn" class="ghost" disabled>■ Stop</button>
         </div>
-        <p id="transportHint" class="small">Press Play to hear this loop.</p>
+        <p class="small"><span id="transportHint">Press Play to hear this loop.</span> <a id="layerLink" href="#leadToggle" hidden>Choose layers</a></p>
       </div>
       <div class="feedback-row">
         <p id="projectStatus" class="small" role="status" aria-live="polite"></p>
@@ -191,6 +198,7 @@
           <div class="field"><label for="variationAmount">Change</label><select id="variationAmount">
             <option value="0.25">A little</option><option value="0.5" selected>Half</option><option value="1">All</option>
           </select></div>
+          <button type="button" class="ghost" id="unmuteTrack" hidden>Unmute</button>
         </div>
         <div class="variation-actions">
           <button id="varyBtn" class="secondary">Vary lead</button>
@@ -258,8 +266,14 @@
         </div>
       </details>
 
-      <div class="section">
-        <h2>Layers · tap to mute</h2>
+      <div class="section" role="group" aria-labelledby="layerHeading">
+        <div class="panel-head layer-head">
+          <div>
+            <h2 id="layerHeading">Loop layers</h2>
+            <span id="layerStatus" role="status"></span>
+          </div>
+          <button type="button" class="ghost" id="unmuteAll" disabled>Unmute all</button>
+        </div>
         <div class="toggles">
           <label class="toggle" data-tooltip="Enables or disables the lead melody track."><input id="leadToggle" type="checkbox" checked> Lead</label>
           <label class="toggle" data-tooltip="Enables or disables the bass track."><input id="bassToggle" type="checkbox" checked> Bass</label>
@@ -752,14 +766,29 @@
       }
     }
 
+    const layerNames = ['lead', 'bass', 'drums', 'harmony'];
+    function activeLayerCount() {
+      return layerNames.filter(track => state.params[track + 'On']).length;
+    }
+
+    function updateLayerControls() {
+      const active = activeLayerCount();
+      const silent = state.playMode === 'loop' && !active;
+      const status = active ? `${active} of ${layerNames.length} on` : 'All muted';
+      if (ui.layerStatus.textContent !== status) ui.layerStatus.textContent = status;
+      ui.layerStatus.toggleAttribute('data-muted', !active);
+      ui.unmuteAll.disabled = active === layerNames.length;
+      ui.layerLink.hidden = !silent;
+    }
+
     function updatePlaybackControls() {
       const empty = state.playMode === 'timeline' && !state.timeline.length;
-      const silent = state.playMode === 'loop' && !['leadOn','bassOn','drumsOn','harmonyOn'].some(key => state.params[key]);
+      const silent = state.playMode === 'loop' && !activeLayerCount();
       ui.playBtn.textContent = state.isStarting ? 'Starting…' : state.isPlaying ? 'Playing' : state.playMode === 'timeline' ? '▶ Play arrangement' : '▶ Play loop';
       ui.playBtn.disabled = empty || state.isPlaying || state.isStarting;
       ui.stopBtn.disabled = !state.isPlaying && !state.isStarting;
       ui.playState.textContent = state.isStarting ? 'Starting' : state.isPlaying ? 'Playing' : 'Ready';
-      ui.transportHint.textContent = empty ? 'Save a loop, then Add to arrangement to hear a song.' : silent ? 'All layers are muted. Turn on a layer in the loop editor.' : state.playMode === 'timeline' ? 'Clips play in order and repeat. Choose This loop to hear editor changes.' : state.isPlaying ? 'Looping. Changes apply during playback.' : 'Press Play to hear this loop.';
+      ui.transportHint.textContent = empty ? 'Save a loop, then Add to arrangement to hear a song.' : silent ? 'All layers are muted.' : state.playMode === 'timeline' ? 'Clips play in order and repeat. Choose This loop to hear editor changes.' : state.isPlaying ? 'Looping. Changes apply during playback.' : 'Press Play to hear this loop.';
       ui.clearTimelineBtn.disabled = !state.timeline.length;
       ui.exportTimelineBtn.disabled = !state.timeline.length;
       ui.saveLoopBtn.textContent = state.playMode === 'timeline' ? 'Save editor loop' : 'Save loop';
@@ -786,6 +815,7 @@
       ui.timelineCount.textContent = `${state.timeline.length} ${state.timeline.length === 1 ? 'clip' : 'clips'}`;
       ui.timelineDuration.textContent = `${getTimelineDurationSeconds().toFixed(1)}s total`;
 
+      updateLayerControls();
       updateVariationChoices();
       refreshPreview();
       updatePlaybackControls();
@@ -808,6 +838,8 @@
       }
       const track = ui.variationTrack.value;
       const enabled = state.params[track + 'On'];
+      ui.unmuteTrack.hidden = enabled;
+      ui.unmuteTrack.textContent = 'Unmute ' + track;
       ui.varyBtn.textContent = `Vary ${track}${enabled ? '' : ' (muted)'}`;
     }
 
@@ -831,7 +863,7 @@
       state.loop = result.loop; state.transportVisual = null;
       refreshUI();
       const location = bar < 0 ? 'whole loop' : `bar ${bar + 1}`;
-      ui.variationStatus.textContent = `${result.changed} ${track} ${result.changed === 1 ? 'step' : 'steps'} changed · ${location}. Undo to compare.${state.params[track + 'On'] ? '' : ' Turn this layer on to hear it.'}${state.playMode === 'timeline' ? ' Choose This loop to hear this edit.' : ''}`;
+      ui.variationStatus.textContent = `${result.changed} ${track} ${result.changed === 1 ? 'step' : 'steps'} changed · ${location}. Undo to compare.${state.playMode === 'timeline' ? ' Choose This loop to hear this edit.' : ''}`;
     }
 
     function randomizeSettings() {
@@ -1568,8 +1600,9 @@
           editing = false; readInputs(); generateLoop(); ui.seedInput.value = state.params.seed;
         });
       });
-      [ui.swingRange,ui.leadWaveSelect,ui.bassWaveSelect,ui.leadToggle,ui.bassToggle,
-        ui.drumsToggle,ui.harmonyToggle,ui.echoRange,ui.bitcrushRange,ui.tempoRange].forEach(el => {
+      const layerToggles = [ui.leadToggle, ui.bassToggle, ui.drumsToggle, ui.harmonyToggle];
+      [ui.swingRange,ui.leadWaveSelect,ui.bassWaveSelect,...layerToggles,
+        ui.echoRange,ui.bitcrushRange,ui.tempoRange].forEach(el => {
         el.addEventListener('input', () => {
           readInputs(); if (state.audio) updateFx(); refreshUI();
         });
@@ -1582,6 +1615,19 @@
 
       ui.playBtn.onclick = () => startPlayback();
       ui.stopBtn.onclick = stopPlayback;
+      ui.unmuteAll.onclick = () => {
+        const firstMuted = layerToggles.find(toggle => !toggle.checked);
+        for (const toggle of layerToggles) toggle.checked = true;
+        firstMuted?.focus();
+        readInputs();
+        refreshUI();
+      };
+      ui.unmuteTrack.onclick = () => {
+        ui[ui.variationTrack.value + 'Toggle'].checked = true;
+        readInputs();
+        refreshUI();
+        ui.varyBtn.focus();
+      };
       ui.randomBtn.onclick = randomizeSettings;
       ui.rerollBtn.onclick = () => {
         rememberProject();
