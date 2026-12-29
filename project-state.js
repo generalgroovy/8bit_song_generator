@@ -16,6 +16,11 @@
     }
     if (!['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'].includes(raw.key) || !scales.includes(raw.scale)) fail('Unknown key or scale.');
     result.key = raw.key; result.scale = raw.scale;
+    // Older v1 projects omit the form and keep their original seed semantics.
+    if (raw.form !== undefined) {
+      if (!['free','hook','answer'].includes(raw.form)) fail('Unknown phrase form.');
+      result.form = raw.form;
+    }
     for (const key of ['leadWave','bassWave']) {
       if (!['square','triangle','sawtooth'].includes(raw[key])) fail('Unknown waveform.');
       result[key] = raw[key];
@@ -70,10 +75,16 @@
     return result;
   }
   function parse(text, scales) {
-    if (typeof text !== 'string' || text.length > MAX_BYTES) fail('Project file exceeds 5 MB.');
+    if (typeof text !== 'string' || text.length > MAX_BYTES || (text.length > MAX_BYTES / 3 && new TextEncoder().encode(text).length > MAX_BYTES)) fail('Project file exceeds 5 MB.');
     let raw;
     try { raw = JSON.parse(text); } catch { fail('This file is not valid JSON. Choose an 8-Bit Music project backup.'); }
     return validate(raw, scales);
+  }
+  function serialize(project, scales) {
+    // Whitespace alone can push a valid 128-clip project over the import limit.
+    const text = JSON.stringify(validate(project, scales));
+    if (new TextEncoder().encode(text).length > MAX_BYTES) fail('Project file exceeds 5 MB.');
+    return text;
   }
   class History {
     constructor() { this.past = []; this.future = []; }
@@ -96,7 +107,7 @@
       return result;
     }
   }
-  const api = { validate, parse, History, MAX_CLIPS, MAX_BYTES };
+  const api = { validate, parse, serialize, History, MAX_CLIPS, MAX_BYTES };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.MusicProject = api;
 })(globalThis);
