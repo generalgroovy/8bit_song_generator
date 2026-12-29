@@ -889,27 +889,46 @@ function bindTooltips() {
     const control = target.matches('input,select,button') ? target : target.querySelector('input,select,button');
     control?.setAttribute('aria-describedby',description.id);
   });
+  let keyboardTarget = null;
   function show(target) {
     const rect = target.getBoundingClientRect();
+    if (!rect.height || rect.bottom < 0 || rect.top > innerHeight) {
+      tooltip.classList.remove('visible');
+      return;
+    }
     tooltip.textContent = target.dataset.tooltip;
     tooltip.classList.add('visible');
     tooltip.style.left = `${Math.max(12,Math.min(rect.left,innerWidth-tooltip.offsetWidth-12))}px`;
-    tooltip.style.top = `${Math.max(12,Math.min(rect.bottom+8,innerHeight-tooltip.offsetHeight-12))}px`;
+    const below = rect.bottom + 8;
+    const top = below + tooltip.offsetHeight < innerHeight - 8 ? below : rect.top - tooltip.offsetHeight - 8;
+    tooltip.style.top = Math.max(8, top) + 'px';
   }
-  function hide() { tooltip.classList.remove('visible'); }
+  function hide() {
+    keyboardTarget = null;
+    tooltip.classList.remove('visible');
+  }
+  function reposition() {
+    // Native focus scrolling can arrive after focusin. Preserve keyboard help
+    // until blur or Escape, while pointer-only hints disappear on scroll.
+    if (keyboardTarget) show(keyboardTarget);
+    else hide();
+  }
   document.addEventListener("mouseover", e => {
     const target = e.target.closest("[data-tooltip]");
-    if (target && matchMedia('(hover:hover)').matches) show(target);
+    if (!keyboardTarget && target && matchMedia('(hover:hover)').matches) show(target);
   });
   document.addEventListener('focusin', e => {
     const target = e.target.closest('[data-tooltip]');
-    if (target && e.target.matches(':focus-visible')) show(target);
+    if (target && e.target.matches(':focus-visible')) {
+      keyboardTarget = target;
+      show(target);
+    }
   });
-  document.addEventListener('mouseout',hide);
+  document.addEventListener('mouseout', () => { if (!keyboardTarget) hide(); });
   document.addEventListener('focusout',hide);
   document.addEventListener('keydown',e => { if (e.key === 'Escape') hide(); });
-  window.addEventListener('scroll',hide,true);
-  window.addEventListener('resize',hide);
+  window.addEventListener('scroll',reposition,true);
+  window.addEventListener('resize',reposition);
 }
 
 function bindEvents() {

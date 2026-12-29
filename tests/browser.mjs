@@ -26,8 +26,12 @@ try {
     await page.locator('#keySelect').focus();
     assert.match(await page.locator('#keySelect').getAttribute('aria-describedby'),/^help-/);
     await page.keyboard.press('Tab');await page.keyboard.press('Shift+Tab');
+    await page.evaluate(() => window.dispatchEvent(new Event('scroll')));
+    assert.equal(await page.evaluate(()=>document.activeElement.id),'keySelect');
     assert.equal(await page.locator('#tooltip').evaluate(el=>el.classList.contains('visible')),true);
     await page.keyboard.press('Escape');assert.equal(await page.locator('#tooltip').evaluate(el=>el.classList.contains('visible')),false);
+    await page.evaluate(() => window.dispatchEvent(new Event('scroll')));
+    assert.equal(await page.locator('#tooltip').isVisible(),false);
     await page.locator('#variationPanel > summary').click();
     const original=await page.evaluate(()=>captureProject());
     await page.locator('#variationBar').selectOption('1');
@@ -43,13 +47,24 @@ try {
     await page.locator('#undoProjectBtn').click();assert.deepEqual(await page.evaluate(()=>captureProject().loop),original.loop);
     await page.locator('#redoProjectBtn').click();assert.deepEqual(await page.evaluate(()=>captureProject().loop),varied.loop);
     await page.locator('#playBtn').click();await page.waitForFunction(()=>state.isPlaying);
-    assert.equal(await page.evaluate(()=>state.audio.master.gain.value),1);
+    await page.waitForFunction(()=>state.audio.master.gain.value===1,null,{polling:25,timeout:8000});
     const delay=await page.evaluateHandle(()=>state.audio.synth.delay);
     await page.locator('#stopBtn').click();
     assert.equal(await page.evaluate(old=>state.audio.synth.delay!==old,delay),true);
     await page.locator('#playBtn').click();await page.waitForFunction(()=>state.isPlaying);
+    // AudioParam values are observed on the audio thread's next render quantum.
+    // Check actual samples at the output both before and after the second Stop.
+    const outputHasSignal = expected => {
+      const {analyser} = state.audio;
+      const samples = new Float32Array(analyser.fftSize);
+      analyser.getFloatTimeDomainData(samples);
+      return samples.some(value => Math.abs(value) > .0001) === expected &&
+        state.audio.master.gain.value === Number(expected);
+    };
+    await page.waitForFunction(outputHasSignal,true,{polling:25,timeout:8000});
     await page.locator('#stopBtn').click();
     await delay.dispose();
+    await page.waitForFunction(outputHasSignal,false,{polling:25,timeout:8000});
     assert.deepEqual(await page.evaluate(()=>({playing:state.isPlaying,sources:state.audio.sources.size,output:state.audio.master.gain.value})),{playing:false,sources:0,output:0});
     await page.getByRole('textbox',{name:'Loop name',exact:true}).fill('Verse');
     await page.locator('#saveLoopBtn').click();assert.deepEqual(await page.evaluate(()=>state.savedLoops[0].loop),varied.loop);await page.locator('#savedLoops').getByRole('button',{name:'Add to arrangement',exact:true}).click();
