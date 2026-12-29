@@ -2,12 +2,12 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const vm=require('node:vm');
 const {readFileSync}=require('node:fs');
-const html=readFileSync(require('node:path').join(__dirname,'..','index.html'),'utf8');
+const appSource=readFileSync(require('node:path').join(__dirname,'..','app.js'),'utf8');
 function preview() {
   const state={playMode:'loop',isPlaying:false,isStarting:false,activeTimelineClipIndex:0,params:{key:'C',scale:'minor',tempo:120,bars:4,leadOn:true},loop:{id:'editor'},timeline:[]};
-  const ui=Object.fromEntries(['previewLabel','songTitle','metaTempo','metaBars','metaMode','currentBar','currentStep','playBtn','stopBtn','playState','transportHint','clearTimelineBtn','exportTimelineBtn','saveLoopBtn'].map(id=>[id,{}]));
+  const ui=Object.fromEntries(['previewLabel','songTitle','metaTempo','metaBars','metaSeed','midiTimelineBtn','transportMessage','currentBar','currentStep','playBtn','stopBtn','playState','transportHint','clearTimelineBtn','exportTimelineBtn','exportLoopBtn','saveLoopBtn'].map(id=>[id,{}]));
   const ctx=vm.createContext({state,ui,prettyScaleName:x=>x});
-  vm.runInContext(html.slice(html.indexOf('    function previewClip()'),html.indexOf('    function refreshUI()')),ctx);
+  vm.runInContext(appSource.slice(appSource.indexOf('function previewClip()'),appSource.indexOf('function refreshUI()')),ctx);
   return {state,ui,run:code=>vm.runInContext(code,ctx)};
 }
 test('play controls explain empty arrangements, prevent duplicate starts and allow cancelling pending audio',()=>{

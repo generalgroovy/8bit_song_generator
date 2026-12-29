@@ -2,7 +2,7 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const vm=require('node:vm');
 const {readFileSync}=require('node:fs');
-const html=readFileSync(require('node:path').join(__dirname,'..','index.html'),'utf8');
+const appSource=readFileSync(require('node:path').join(__dirname,'..','app.js'),'utf8');
 
 function app(suspended=false){
   const resumes=[], played=[];
@@ -11,10 +11,10 @@ function app(suspended=false){
   const state={playMode:'loop',isPlaying:false,isStarting:false,loop:{id:'editor',totalSteps:64},params:{bars:4},savedLoops:[clip('saved',16)],timeline:[clip('intro',16),clip('verse',32),clip('end',16)],activeTimelineClipIndex:0,
     audio:{ctx:{state:suspended?'suspended':'running',currentTime:0,resume:()=>new Promise(resolve=>resumes.push(resolve))},master:{gain:{setValueAtTime(){}}}}};
   const ui={loopNameInput:{value:'Unsaved editor'}};
-  const context=vm.createContext({state,ui,initAudio(){},readInputs(){},syncInputs(){},refreshUI(){},refreshPreview(){},previewClip(){return state.timeline[state.activeTimelineClipIndex];},renderStepGrids(){},renderTimeline(){},clearInterval(){},updatePlaybackControls(){},startTransportLoop(){starts++;},projectStatus(value){message=value;},playLoopStep(loop,_params,step){played.push({id:loop.id,step});}});
-  vm.runInContext('let playRequest=0;'+html.slice(html.indexOf('    function playTimelineFrom('),html.indexOf('    function renderStepGrid(')),context);
-  vm.runInContext(html.slice(html.indexOf('    function getSequence()'),html.indexOf('    function scheduleTone(')),context);
-  vm.runInContext(html.slice(html.indexOf('    function scheduleAhead()'),html.indexOf('    function transportTick()')),context);
+  const context=vm.createContext({state,ui,ChipAudio:require('../audio-engine.js'),initAudio(){},readInputs(){},syncInputs(){},refreshUI(){},refreshPreview(){},previewClip(){return state.timeline[state.activeTimelineClipIndex];},renderStepGrids(){},renderTimeline(){},clearInterval(){},updatePlaybackControls(){},startTransportLoop(){starts++;},projectStatus(value){message=value;},playLoopStep(loop,_params,step){played.push({id:loop.id,step});}});
+  vm.runInContext('let playRequest=0;'+appSource.slice(appSource.indexOf('function playTimelineFrom('),appSource.indexOf('const sequencer =')),context);
+  vm.runInContext(appSource.slice(appSource.indexOf('function getSequence()'),appSource.indexOf('function playLoopStep(')),context);
+  vm.runInContext(appSource.slice(appSource.indexOf('function scheduleAhead()'),appSource.indexOf('function transportTick()')),context);
   return {state,ui,resumes,played,run:code=>vm.runInContext(code,context),starts:()=>starts,message:()=>message};
 }
 

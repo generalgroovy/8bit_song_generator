@@ -1,137 +1,78 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>8-Bit Loop Generator</title>
-  <style>
-    :root { --bg:#161819; --panel:#1d2022; --panel-2:#282d30; --text:#f1f0e9; --muted:#b9bebb; --accent:#f3c66f; --accent-2:#a7d7e0; --danger:#ffa7a0; --border:#464e51; }
-    * { box-sizing:border-box; }
-    body { margin:0; padding:24px; font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; background:var(--bg); color:var(--text); line-height:1.5; }
-    .app { max-width:1260px; margin:auto; display:grid; grid-template-columns:340px minmax(0,1fr); gap:20px; }
-    .panel { background:var(--panel); border:1px solid var(--border); border-radius:5px; }
-    .studio-header { grid-column:1/-1; display:grid; grid-template-columns:1fr 1fr; align-items:center; gap:16px 28px; padding:20px 24px; }
-    .brand { display:flex; align-items:center; gap:14px; }
-    .brand-mark { display:grid; place-items:center; width:52px; height:52px; flex:none; border-radius:14px; color:var(--accent); background:#293b3d; font-size:2rem; }
-    h1 { margin:0; font-size:1.7rem; letter-spacing:-.04em; }
-    .brand p { margin:2px 0 0; color:var(--muted); font-size:.9rem; }
-    h2 { margin:0; font-size:1.12rem; letter-spacing:-.015em; }
-    h3 { font-size:.9rem; }
-    p { margin:8px 0; }
-    button,select,input[type="number"],input[type="text"] { font:inherit; width:100%; min-height:44px; border-radius:4px; }
-    button { border:1px solid transparent; padding:10px 12px; font-size:.9rem; font-weight:650; color:#101921; background:var(--accent); cursor:pointer; }
-    button:hover:not(:disabled) { filter:brightness(1.08); }
-    button.secondary { background:var(--accent-2); }
-    button.ghost { background:transparent; color:var(--text); border-color:var(--border); }
-    button.stop { color:var(--danger); background:transparent; border-color:var(--border); }
-    button:disabled { opacity:.45; cursor:default; }
-    button span { display:block; margin-top:3px; font-size:.72rem; font-weight:400; }
-    :focus-visible { outline:3px solid var(--accent); outline-offset:3px; }
-    .toolbar,.save-row,.export-row,.toggles,.field-grid,.compose-actions,.loop-actions,.timeline-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
-    .mode-row { display:flex; gap:16px; padding:0; margin:0 0 10px; border:0; }
-    .mode-row legend { float:left; margin-right:14px; color:var(--muted); font-size:.88rem; }
-    .mode-chip { display:flex; gap:6px; align-items:center; font-size:.88rem; min-height:44px; cursor:pointer; }
-    .mode-chip input,.toggle input { accent-color:var(--accent); }
-    .transport .small { font-size:.8rem; margin:8px 0 0; }
-    .feedback-row { grid-column:1/-1; display:flex; justify-content:space-between; align-items:center; gap:14px; padding-top:12px; border-top:1px solid var(--border); }
-    .feedback-row p { margin:0; }
-    .history-actions { display:flex; flex:none; gap:8px; }
-    .history-actions button { width:auto; min-height:40px; padding:7px 14px; }
-    .controls { padding:20px; align-self:start; min-width:0; }
-    .section { margin-top:12px; border-top:1px solid var(--border); padding-top:10px; }
-    .controls > .section:first-child { border:0; margin-top:0; padding-top:0; }
-    .section h2 { margin-bottom:14px; font-size:1rem; }
-    summary { min-height:44px; display:list-item; align-content:center; padding:10px 0; font-weight:600; font-size:.94rem; cursor:pointer; }
-    details[open] > summary { margin-bottom:8px; }
-    .field { min-width:0; margin-bottom:10px; }
-    .field label { display:flex; align-items:center; justify-content:space-between; gap:8px; color:var(--muted); font-size:.8rem; margin-bottom:5px; }
-    .field .value { color:var(--text); font-variant-numeric:tabular-nums; }
-    select,input[type="number"],input[type="text"] { color:var(--text); background:var(--panel-2); border:1px solid var(--border); padding:8px 10px; font-size:.9rem; min-width:0; }
-    input[type="range"] { width:100%; min-height:32px; margin:0; accent-color:var(--accent); cursor:pointer; }
-    #unmuteTrack { align-self:end; margin-bottom:10px; padding-inline:4px; }
-    .compose-actions { margin:6px 0 14px; }
-    .toggle { min-height:44px; display:flex; align-items:center; gap:8px; background:var(--panel-2); border:1px solid var(--border); border-radius:4px; padding:8px 10px; font-size:.86rem; cursor:pointer; }
-    .toggle:has(input:not(:checked)) { color:var(--muted); background:transparent; }
-    .layer-head { margin-bottom:8px; }
-    .section .layer-head h2 { margin:0; }
-    .layer-head button { width:auto; font-size:.82rem; }
-    #layerStatus { display:block; font-size:.8rem; color:var(--muted); }
-    #layerStatus[data-muted], #layerLink { color:var(--accent); }
-    #leadToggle { scroll-margin-block:110px; }
-    .export-row { margin-top:10px; }
-    .small,.project-info p { color:var(--muted); line-height:1.5; font-size:.84rem; }
-    .main { display:grid; gap:16px; align-content:start; min-width:0; }
-    .hero,.library-panel,.timeline-panel,.pattern-details { padding:20px; min-width:0; }
-    .title-row,.panel-head { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; }
-    .title-row > div { min-width:0; max-width:100%; }
-    .title-row h2 { font-size:1.4rem; overflow-wrap:anywhere; }
-    .label { color:var(--muted); font-size:.78rem; margin-bottom:3px; }
-    .meta,.loop-meta { display:flex; flex-wrap:wrap; gap:8px 16px; font-size:.8rem; color:var(--muted); margin:8px 0 12px; }
-    .pill { border:1px solid var(--border); border-radius:8px; padding:4px 8px; color:var(--muted); font-size:.8rem; white-space:nowrap; }
-    canvas { display:block; width:100%; height:100px; background:#0e1522; border-radius:4px; }
-    .playhead { display:flex; justify-content:space-between; gap:12px; margin-top:10px; color:var(--muted); font-size:.78rem; font-variant-numeric:tabular-nums; }
-    .playhead strong { font-weight:500; color:var(--text); }
-    .save-current { display:grid; grid-template-columns:1fr auto; align-items:end; gap:10px; margin-top:12px; }
-    .save-current .field { margin:0; }
-    #clipStatus:empty { display:none; }
-    .saved-loops { display:grid; gap:10px; grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr)); margin-top:14px; }
-    .empty-state { padding:14px; border-radius:4px; background:var(--panel-2); }
-    .loop-chip,.timeline-item { padding:14px; border:1px solid var(--border); border-radius:4px; min-width:0; background:#1d2538; }
-    .loop-top { display:flex; align-items:start; justify-content:space-between; gap:8px; }
-    .loop-name { font-weight:650; overflow-wrap:anywhere; }
-    .loop-actions { grid-template-columns:1fr 1fr; }
-    .loop-actions button:nth-child(2) { grid-column:1/-1; grid-row:1; background:#2c4149; border-color:#4a6d72; color:var(--accent); }
-    .timeline-dropzone { margin-top:14px; min-height:100px; border:1px dashed #657290; padding:12px; border-radius:4px; }
-    .timeline-dropzone.dragover { border-color:var(--accent); background:#243b3b; }
-    .timeline-items { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr)); gap:10px; }
-    .timeline-item { position:relative; }
-    .timeline-item > .loop-name { padding-right:32px; }
-    .timeline-item.playing { border-color:var(--accent); box-shadow:inset 3px 0 var(--accent); }
-    .timeline-order { position:absolute; top:14px; right:14px; color:var(--muted); font-size:.8rem; }
-    .arrangement-footer { display:flex; align-items:center; gap:14px; justify-content:space-between; margin-top:10px; }
-    .arrangement-footer button { width:auto; flex:none; }
-    .pattern-details { padding-top:8px; padding-bottom:8px; }
-    .tracks { display:grid; gap:10px; margin-top:12px; }
-    .tracks > div { display:grid; grid-template-columns:48px minmax(0,1fr); align-items:center; gap:8px; }
-    .tracks h3 { margin:0; font-size:.78rem; font-weight:500; color:var(--muted); }
-    .steps { display:grid; grid-template-columns:repeat(16,minmax(0,1fr)); gap:4px; }
-    .step { aspect-ratio:1/1; border-radius:3px; background:#293249; border:1px solid var(--border); }
-    .step.active { background:#477c71; }
-    .step.playing { outline:2px solid var(--accent-2); outline-offset:-2px; }
-    .tooltip { position:fixed; z-index:1000; max-width:min(280px,calc(100vw - 24px)); pointer-events:none; background:#090f1b; border:1px solid var(--border); color:var(--text); padding:10px 12px; border-radius:4px; font-size:.8rem; line-height:1.5; opacity:0; }
-    .tooltip.visible { opacity:1; }
-    .hidden,[hidden] { display:none !important; }
-    .sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
-    @media(max-width:900px) { body { padding:14px; } .app { grid-template-columns:300px minmax(0,1fr); gap:14px; } .studio-header { padding:18px; } .brand-mark { display:none; } .controls,.hero,.library-panel,.timeline-panel { padding:16px; } .arrangement-footer { flex-wrap:wrap; } }
-    @media(max-width:680px) { body { padding:10px; } .app { grid-template-columns:1fr; gap:12px; } .studio-header { grid-template-columns:1fr; gap:14px; padding:16px; } .brand-mark { display:grid; width:40px; height:40px; font-size:1.6rem; } h1 { font-size:1.4rem; } .brand p { font-size:.78rem; } .main { gap:12px; } .controls { order:2; } .main { display:contents; } .hero { order:1; } .library-panel { order:3; } .timeline-panel { order:4; } .pattern-details { order:5; } .field-grid { gap:10px; } .feedback-row { align-items:start; } .feedback-row:has(#projectStatus:empty) { justify-content:flex-end; } .mode-row { gap:12px; } .mode-row legend { margin-right:8px; } .history-actions button { padding:7px 11px; } .save-current { grid-template-columns:1fr; } .save-current button { justify-self:start; width:auto; } canvas { height:72px; } .brand p { max-width:27ch; } }
-    @media(prefers-reduced-motion:reduce) { * { scroll-behavior:auto !important; transition:none !important; } }
-  </style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#11111b">
+  <meta name="description" content="Create chiptune loops with a seeded pattern generator, edit notes and drum hits, arrange clips and export WAV or MIDI. Everything runs in your browser.">
+  <title>8-Bit Music · Chiptune Studio</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="studio.css">
 </head>
 <body>
-  <div class="app">
-    <header class="panel studio-header">
-      <div class="brand"><div><h1>8-Bit Music</h1><p>Chiptune loops &amp; arrangements</p></div></div>
+  <header>
+    <div class="topbar">
+      <h1><img src="icon.svg" width="38" height="38" alt="">8-Bit Music</h1>
       <div class="transport">
-        <fieldset class="mode-row"><legend>Hear</legend>
-          <label class="mode-chip"><input type="radio" name="playMode" value="loop" id="modeLoop" checked> This loop</label>
-          <label class="mode-chip"><input type="radio" name="playMode" value="timeline" id="modeTimeline"> Arrangement</label>
+        <fieldset class="mode-row">
+          <legend class="sr-only">Playback source</legend>
+          <label><input type="radio" name="playMode" value="loop" id="modeLoop" checked> This loop</label>
+          <label><input type="radio" name="playMode" value="timeline" id="modeTimeline"> Arrangement</label>
         </fieldset>
         <div class="toolbar">
           <button id="playBtn" aria-describedby="transportHint">▶ Play loop</button>
           <button id="stopBtn" class="ghost" disabled>■ Stop</button>
         </div>
-        <p class="small"><span id="transportHint">Press Play to hear this loop.</span> <a id="layerLink" href="#leadToggle" hidden>Choose layers</a></p>
       </div>
-      <div class="feedback-row">
-        <p id="projectStatus" class="small" role="status" aria-live="polite"></p>
-        <div class="history-actions"><button id="undoProjectBtn" class="ghost" disabled>Undo</button><button id="redoProjectBtn" class="ghost" disabled>Redo</button></div>
+      <div class="actions">
+        <button id="undoProjectBtn" class="icon" disabled title="Undo (Ctrl/⌘ Z)" aria-label="Undo">
+          <svg viewBox="0 0 24 24"><path d="M9 5 3 11l6 6M4 11h10q7 0 7 8"/></svg>
+        </button>
+        <button id="redoProjectBtn" class="icon" disabled title="Redo (Ctrl/⌘ Shift Z)" aria-label="Redo">
+          <svg viewBox="0 0 24 24"><path d="m15 5 6 6-6 6m5-6H10q-7 0-7 8"/></svg>
+        </button>
+        <details id="savePanel">
+          <summary><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Project<span> &amp; export</span></summary>
+          <div class="panel project-menu">
+            <h2>Project &amp; downloads</h2>
+            <p id="autosaveStatus" class="small">Autosave stays in this browser.</p>
+            <div class="save-row">
+              <button id="saveProjectBtn" class="secondary">Download project</button>
+              <button id="importProjectBtn" class="ghost">Open project</button>
+              <input id="projectFile" type="file" accept=".json,application/json" hidden>
+            </div>
+            <p class="small">JSON keeps editable notes, sounds, saved loops and clips.</p>
+            <hr>
+            <div class="save-row">
+              <button id="exportLoopBtn">Loop WAV</button>
+              <button id="exportTimelineBtn">Arrangement WAV</button>
+              <button id="midiLoopBtn" class="ghost">Loop MIDI</button>
+              <button id="midiTimelineBtn" class="ghost">Arrangement MIDI</button>
+            </div>
+            <p class="small">Loop WAV lasts one cycle. Arrangement WAV includes a short ending. MIDI carries notes and tempo for your sequencer.</p>
+            <p id="exportStatus" role="status"></p>
+            <button id="cancelExportBtn" class="ghost" hidden>Cancel WAV export</button>
+          </div>
+        </details>
       </div>
-      <button id="keepProjectBtn" class="ghost" hidden>Keep this project</button>
-    </header>
+    </div>
+    <div class="notices">
+      <p class="small" id="transportMessage"><span id="transportHint"></span> <a id="layerLink" href="#leadToggle" hidden>Choose layers</a></p>
+      <div class="feedback"><p id="projectStatus" class="small" role="status"></p>
+        <button id="keepProjectBtn" class="ghost" hidden>Keep this project</button>
+      </div>
+    </div>
+  </header>
+  <div class="app">
     <aside class="panel controls" aria-label="Loop editor">
-      <div class="section">
-        <h2>Loop settings</h2>
-        <div class="field-grid">
+      <section class="generator">
+        <div class="basics">
+        <h2><svg viewBox="0 0 24 24"><path d="M3 6h4m4 0h10M3 12h10m4 0h4M3 18h5m4 0h9M7 4h4v4H7zm6 6h4v4h-4zm-5 6h4v4H8z"/></svg>Generator</h2>
+        <div class="field">
+          <label for="presetSelect">Presets</label>
+          <select id="presetSelect"><option value="">Choose a preset…</option></select>
+        </div>
+        <div class="field-grid keys">
           <div class="field">
             <label for="keySelect">Key</label>
             <select id="keySelect" data-tooltip="Changes the tonal center and composes a new pattern. Undo restores your previous notes."></select>
@@ -177,17 +118,17 @@
             <input id="tempoRange" type="range" min="70" max="190" step="1" value="120" data-tooltip="Sets the tempo in BPM. Higher values make the loop feel more energetic and compressed in time.">
           </div>
           <div class="field">
-            <label for="barsRange">Length · bars <span class="value" id="barsValue"></span></label>
+            <label for="barsRange">Bars <span class="value" id="barsValue"></span></label>
             <input id="barsRange" type="range" min="1" max="8" step="1" value="4" data-tooltip="Controls how many bars long the generated loop is before it repeats.">
           </div>
 
         </div>
-      </div>
-
-      <div class="compose-actions">
-        <button id="rerollBtn" class="secondary">New pattern<span>Same settings, fresh notes</span></button>
-        <button id="randomBtn" class="ghost">Surprise me<span>New settings and notes</span></button>
-      </div>
+        </div>
+        <div class="compose-actions">
+          <button id="rerollBtn" class="secondary" title="Keep settings and generate a new seed"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 8h.1M16 8h.1M12 12h.1M8 16h.1M16 16h.1" stroke-width="3"/></svg>New pattern</button>
+          <button id="randomBtn" class="ghost" title="Change settings and notes">Surprise me</button>
+        </div>
+      </section>
       <details class="section" id="variationPanel">
         <summary>Shape one layer</summary>
         <div class="field-grid">
@@ -209,6 +150,14 @@
       <details class="section">
         <summary>Melody & rhythm</summary>
         <div class="field-grid">
+          <div class="field wide">
+            <label for="formSelect">Phrase</label>
+            <select id="formSelect" data-tooltip="Classic keeps the original generator. Hook and Answer repeat your lead in the new chord and keep harmony in scale. Use four bars to hear the full phrase.">
+              <option value="free">Classic · free melody</option>
+              <option value="hook">Hook · A A′ B A</option>
+              <option value="answer">Answer · A B A B′</option>
+            </select>
+          </div>
           <div class="field">
             <label for="swingRange">Swing <span class="value" id="swingValue"></span></label>
             <input id="swingRange" type="range" min="0" max="0.35" step="0.01" value="0.08" data-tooltip="Delays every other 16th note slightly, creating a groovier and less mechanical rhythm.">
@@ -281,39 +230,52 @@
           <label class="toggle" data-tooltip="Enables or disables background harmony notes and pads."><input id="harmonyToggle" type="checkbox" checked> Harmony</label>
         </div>
       </div>
-
-      <details class="section" id="savePanel">
-        <summary>Project & downloads</summary>
-        <p id="autosaveStatus" class="small">Your work stays in this browser. Download a backup to keep it.</p>
-        <div class="save-row project-actions">
-          <button id="saveProjectBtn" class="secondary">Download project</button>
-          <button id="importProjectBtn" class="ghost">Open project</button>
-          <input id="projectFile" type="file" accept=".json,application/json" hidden>
-        </div>
-        <div class="export-row">
-          <button id="exportLoopBtn" class="ghost">Loop WAV</button>
-          <button id="exportTimelineBtn" class="ghost">Arrangement WAV</button>
-        </div>
-        <p class="small">WAV uses a separate render; live echo, crunch and drum timbre differ.</p>
+      <details class="section project-info">
+        <summary>How it works</summary>
+        <p>Press Play to hear a loop. New pattern changes just the seed. Surprise me and presets replace settings and notes. Undo restores your last edit.</p>
+        <p>Key, scale, bars, phrase and melody controls write new notes. Tempo, swing, sound and layer switches keep your edits. Shape one layer replaces a fraction of the differing steps in one layer.</p>
+        <p>Choose a bar to pin it. Repeat bar limits playback to the displayed bar. Follow returns to the full loop and tracks the playhead. Exports always use the full loop. Select a pitched step to edit it, or a drum to switch it on or off. Use arrows to navigate, Enter to edit and Delete to clear. Space outside a control starts or stops playback.</p>
+        <p>Save loop stores a copy. Add to arrangement places another copy in your song. Drag or use arrows to reorder. Play from here continues through the remaining clips and repeats. Edit copy leaves the original intact.</p>
+        <p>Ctrl/⌘ Z undoes an edit. Add Shift to redo. History clears when you reload. Download a JSON backup before changing devices or clearing browser data. WAV is limited to ten minutes of music per file.</p>
       </details>
-        <details class="section project-info"><summary>How it works</summary>
-          <p>Press Play to hear the starting loop. Make a new pattern, or shape one layer. Save loop keeps a snapshot; Add to arrangement places it in your song. Edit copy opens a separate editor copy. Use arrows or drag to reorder.</p>
-          <p>Undo/Redo restores library and arrangement actions, loop loads, layer variations, melody changes, New pattern, Surprise me and project imports. Playback stops when restoring. Key, scale, length, seed and melody settings compose fresh notes. Tempo, swing, sound and layer switches keep the notes. Shape one layer changes only the chosen layer and bar, preserving the chord progression and other layers. A little / Half / All replaces that fraction of the differing steps. The starting seed recreates the original full pattern; save a project to preserve variations. Keyboard: Ctrl/Command+Z; Shift+Z to redo outside text fields.</p>
-          <p>This browser autosaves the complete project. Download project downloads an editable JSON backup with the editor, sounds, actual notes, library and arrangement. Open project replaces the workspace; Undo restores it. Browser storage can be cleared, so keep a downloaded backup for important work.</p>
-          <p>WAV is a separate offline render, not a live recording: echo/crunch and exact percussion timbre differ. Exports are limited to ten minutes per file. Blue marks the current sixteenth note; green marks active notes. The transport follows each bar.</p>
-        </details>
     </aside>
-    <main class="main">
+    <main>
       <section class="panel hero" aria-labelledby="songTitle">
-        <div class="title-row"><div><div class="label" id="previewLabel">Your loop</div><h2 id="songTitle">C Minor Loop</h2></div><span id="playState" class="pill">Ready</span></div>
-        <div class="meta"><span id="metaTempo">120 BPM</span><span id="metaBars">4 bars</span><span id="metaMode">This loop</span></div>
-        <canvas id="viz" width="720" height="120" aria-label="Audio waveform" role="img"></canvas>
-        <div class="playhead"><span>Bar <strong id="currentBar">1 / 4</strong></span><span>Step <strong id="currentStep">1 / 16</strong></span></div>
-        <div class="tracks"><div><h3>Lead</h3><div class="steps" id="leadSteps"></div></div><div><h3>Bass</h3><div class="steps" id="bassSteps"></div></div><div><h3>Drums</h3><div class="steps" id="drumSteps"></div></div></div>
+        <canvas id="skyline" aria-hidden="true"></canvas>
+        <canvas id="viz" width="240" height="44" aria-label="Live spectrum" role="img"></canvas>
+        <div class="scene-text">
+          <div class="eyebrow"><span id="previewLabel">Your loop</span><span id="playState">Ready</span></div>
+          <h2 id="songTitle">C Minor loop</h2>
+          <div class="meta"><span id="metaTempo"></span><span id="metaBars"></span><span id="metaSeed"></span></div>
+        </div>
+      </section>
+      <section class="panel sequencer" aria-labelledby="stepsTitle">
+        <div class="panel-head">
+          <h2 id="stepsTitle"><svg viewBox="0 0 24 24"><path d="M3 4h4v4H3zm7 0h4v4h-4zm7 0h4v4h-4zM3 11h4v4H3zm7 0h4v4h-4zm7 0h4v4h-4zM3 18h4m3 0h4m3 0h4"/></svg>Sequencer</h2>
+          <div id="barTools"><span class="small">Bar</span><div id="barList" role="group" aria-label="Displayed bar"></div>
+            <button id="followBtn" class="ghost" aria-pressed="true" title="Follow the playing bar">Follow</button>
+            <button id="repeatBtn" class="ghost" aria-pressed="false" title="Repeat just the displayed bar during playback">Repeat bar</button>
+          </div>
+          <div class="playhead"><span>Bar <b id="currentBar"></b></span><span>Step <b id="currentStep"></b></span></div>
+        </div>
+        <div id="gridWrap">
+          <div id="grid" role="grid" aria-label="Sixteenth notes" aria-describedby="gridHelp"></div>
+        </div>
+        <div class="panel-foot">
+          <p class="small" id="gridHelp">Select a note to edit it. Tap a drum step to toggle it.</p>
+          <div id="barActions">
+            <button id="copyBar" class="ghost">Copy bar</button>
+            <button id="pasteBar" class="ghost" disabled>Paste bar</button>
+            <div id="stepPages" hidden>
+              <button id="previousSteps" class="ghost" aria-label="Previous steps">←</button>
+              <button id="nextSteps" class="ghost" aria-label="Next steps">→</button>
+            </div>
+          </div>
+        </div>
       </section>
       <section class="panel library-panel" aria-labelledby="libraryHeading">
         <div class="panel-head"><h2 id="libraryHeading">Saved loops</h2></div>
-        <div class="save-current"><div class="field"><label for="loopNameInput">Loop name</label><input id="loopNameInput" maxlength="120" type="text" value="New Loop" placeholder="Give this loop a name"></div><button id="saveLoopBtn" class="secondary">Save loop</button></div>
+        <div class="save-current"><div class="field"><label for="loopNameInput">Loop name</label><input id="loopNameInput" maxlength="120" type="text" value="" placeholder="Give this loop a name"></div><button id="saveLoopBtn" class="secondary">Save loop</button></div>
         <p id="clipStatus" class="small" role="status"></p>
         <div id="savedLoops" class="saved-loops"></div>
       </section>
@@ -323,1361 +285,43 @@
           <div id="timelineEmpty" class="small">Save a loop, then choose Add to arrangement on its card.</div>
           <div id="timelineItems" class="timeline-items"></div>
         </div>
-        <div class="arrangement-footer"><p class="small">Play from any clip to hear it in context. Playback continues in order, then repeats. Editing a copy keeps saved clips intact.</p><button id="clearTimelineBtn" class="ghost" disabled>Clear arrangement</button></div>
+        <div class="arrangement-footer"><p class="small">Drag or use arrows to reorder clips.</p><button id="clearTimelineBtn" class="ghost" disabled>Clear arrangement</button></div>
       </section>
-      <details class="panel pattern-details">
-        <summary>Inside the pattern</summary>
-        <div class="meta"><span id="metaScale">Minor</span><span id="metaSeed">Seed 4312</span><span id="moodLabel"></span></div>
-        <p class="small" id="moodDetail"></p><p class="small" id="loopSummary"></p>
-      </details>
     </main>
   </div>
-  <div id="tooltip" class="tooltip" role="tooltip"></div>
-
+  <dialog id="noteDialog" aria-labelledby="editTitle">
+    <form id="noteForm">
+      <div class="panel-head"><h2 id="editTitle">Edit note</h2><button class="icon" type="button" aria-label="Cancel" id="closeEdit">×</button></div>
+      <div id="pitched">
+        <div class="field-grid">
+          <div class="field"><label for="pitch">Pitch</label><select id="pitch"></select></div>
+          <div class="field"><label for="noteLength">Length</label><select id="noteLength"></select></div>
+        </div>
+        <div class="field"><label for="velocity">Velocity <span class="value" id="velocityLabel"></span></label>
+          <input type="range" min="0" max="100" step="1" id="velocity">
+        </div>
+      </div>
+      <div class="field" id="chordField" hidden>
+        <label for="chord">Chord notes</label>
+        <input type="text" id="chord" maxlength="60" autocomplete="off" spellcheck="false" aria-describedby="chordHint">
+        <p class="small" id="chordHint">Enter up to eight notes, such as C4 Eb4 G4.</p>
+      </div>
+      <p role="alert" id="noteError"></p>
+      <div class="edit-actions">
+        <button type="button" id="restBtn" class="ghost">Clear step</button>
+        <button type="button" id="listenBtn" class="ghost">▶ Preview</button>
+        <button type="submit" id="applyBtn">Apply</button>
+      </div>
+    </form>
+  </dialog>
+  <div id="tooltip" class="tooltip" aria-hidden="true"></div>
   <script src="project-state.js"></script>
   <script src="pattern-tools.js"></script>
-  <script>
-    const NOTES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
-    const SCALES = {
-      major: [0, 2, 4, 5, 7, 9, 11],
-      minor: [0, 2, 3, 5, 7, 8, 10],
-      harmonic_minor: [0, 2, 3, 5, 7, 8, 11],
-      melodic_minor: [0, 2, 3, 5, 7, 9, 11],
-      dorian: [0, 2, 3, 5, 7, 9, 10],
-      phrygian: [0, 1, 3, 5, 7, 8, 10],
-      lydian: [0, 2, 4, 6, 7, 9, 11],
-      mixolydian: [0, 2, 4, 5, 7, 9, 10],
-      locrian: [0, 1, 3, 5, 6, 8, 10],
-      pentatonic_major: [0, 2, 4, 7, 9],
-      pentatonic_minor: [0, 3, 5, 7, 10],
-      blues: [0, 3, 5, 6, 7, 10],
-      whole_tone: [0, 2, 4, 6, 8, 10],
-      chromatic: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
-      double_harmonic: [0, 1, 4, 5, 7, 8, 11],
-      hungarian_minor: [0, 2, 3, 6, 7, 8, 11],
-      persian: [0, 1, 4, 5, 6, 8, 11],
-      ukrainian_dorian: [0, 2, 3, 6, 7, 9, 10],
-      romanian_minor: [0, 2, 3, 6, 7, 9, 10],
-      phrygian_dominant: [0, 1, 4, 5, 7, 8, 10],
-      lydian_dominant: [0, 2, 4, 6, 7, 9, 10],
-      altered: [0, 1, 3, 4, 6, 8, 10],
-      diminished_whole_half: [0, 2, 3, 5, 6, 8, 9, 11],
-      diminished_half_whole: [0, 1, 3, 4, 6, 7, 9, 10],
-      hirajoshi: [0, 2, 3, 7, 8],
-      in_sen: [0, 1, 5, 7, 10],
-      iwato: [0, 1, 5, 6, 10],
-      yo: [0, 2, 5, 7, 9],
-      enigmatic: [0, 1, 4, 6, 8, 10, 11],
-      bebop_major: [0, 2, 4, 5, 7, 8, 9, 11],
-      bebop_dominant: [0, 2, 4, 5, 7, 9, 10, 11]
-    };
-
-    const ui = Object.fromEntries([...document.querySelectorAll("[id]")].map(el => [el.id, el]));
-
-    NOTES.forEach(note => {
-      const o = document.createElement("option");
-      o.value = note;
-      o.textContent = note;
-      if (note === "C") o.selected = true;
-      ui.keySelect.appendChild(o);
-    });
-
-    const state = {
-      params: {
-        key: "C",
-        scale: "minor",
-        tempo: 120,
-        bars: 4,
-        swing: 0.08,
-        density: 0.68,
-        variation: 0.46,
-        octave: 4,
-        arpBias: 0.42,
-        echo: 0.14,
-        crunch: 0.35,
-        seed: 4312,
-        leadWave: "square",
-        bassWave: "triangle",
-        leadOn: true,
-        bassOn: true,
-        drumsOn: true,
-        harmonyOn: true
-      },
-      loop: null,
-      playMode: "loop",
-      isPlaying: false,
-      isStarting: false,
-      audio: null,
-      stepIndex: 0,
-      nextStepTime: 0,
-      currentBar: 0,
-      currentStepInBar: 0,
-      intervalId: null,
-      analyserData: null,
-      vizFrame: null,
-      savedLoops: [],
-      timeline: [],
-      activeTimelineClipIndex: 0,
-      transportVisual: null,
-      draggedLoopId: null,
-      draggedTimelineId: null
-    };
-
-    const clone = x => JSON.parse(JSON.stringify(x));
-    const uid = p => `${p}_${Math.random().toString(36).slice(2, 10)}`;
-    const projectHistory = new MusicProject.History();
-    const PROJECT_STORE = '8bit-music.current.v1', PROJECT_BACKUP = '8bit-music.backup.v1';
-    let saveTimer = null, autosaveAllowed = true, lastSaved = '', playRequest = 0, importRequest = 0;
-    function projectStatus(message, error = false) {
-      ui.projectStatus.textContent = message;
-      ui.projectStatus.setAttribute('role', error ? 'alert' : 'status');
-    }
-    function captureProject() {
-      return { format: '8bit-music', version: 1, name: ui.loopNameInput.value,
-        playMode: state.playMode, params: clone(state.params), loop: clone(state.loop),
-        savedLoops: clone(state.savedLoops), timeline: clone(state.timeline) };
-    }
-    function rememberProject() { if (state.loop) projectHistory.remember(captureProject()); }
-    function applyProject(project) {
-      stopPlayback();
-      state.params = clone(project.params); state.loop = clone(project.loop);
-      state.savedLoops = clone(project.savedLoops); state.timeline = clone(project.timeline);
-      state.playMode = project.playMode; ui.loopNameInput.value = project.name;
-      state.draggedLoopId = null; state.draggedTimelineId = null;
-      syncInputs(); if (state.audio) updateFx();
-    }
-    function restoreHistory(redo = false) {
-      const saved = projectHistory.move(captureProject(), redo);
-      if (!saved) return;
-      applyProject(saved); refreshUI(); ui.clipStatus.textContent = ''; projectStatus(redo ? 'Redone.' : 'Undone.');
-    }
-    function flushProject() {
-      clearTimeout(saveTimer);
-      if (!autosaveAllowed || !state.loop) return;
-      try {
-        const text = JSON.stringify(MusicProject.validate(captureProject(), Object.keys(SCALES)));
-        if (text === lastSaved) return;
-        const previous = localStorage.getItem(PROJECT_STORE);
-        if (previous) { try { MusicProject.parse(previous,Object.keys(SCALES)); localStorage.setItem(PROJECT_BACKUP,previous); } catch {} }
-        localStorage.setItem(PROJECT_STORE, text); lastSaved = text;
-        ui.autosaveStatus.textContent = 'Saved in this browser. Download a project backup for safekeeping.';
-      } catch (error) { projectStatus('Autosave unavailable. Open Project & downloads to keep a backup. ' + error.message, true); }
-    }
-    function scheduleProjectSave() {
-      ui.undoProjectBtn.disabled = !projectHistory.past.length;
-      ui.redoProjectBtn.disabled = !projectHistory.future.length;
-      clearTimeout(saveTimer); saveTimer = setTimeout(flushProject, 400);
-    }
-    function loadAutosave() {
-      try {
-        const raw = localStorage.getItem(PROJECT_STORE);
-        if (!raw) return;
-        const saved = MusicProject.parse(raw, Object.keys(SCALES));
-        applyProject(saved); lastSaved = JSON.stringify(saved);
-        projectStatus('Restored from this browser.');
-      } catch (error) {
-        autosaveAllowed = false; ui.keepProjectBtn.hidden = false;
-        let recovered = false;
-        try { const raw = localStorage.getItem(PROJECT_BACKUP); if (raw) { applyProject(MusicProject.parse(raw,Object.keys(SCALES))); recovered = true; } } catch {}
-        projectStatus((recovered ? 'Recovered the previous draft.' : 'Could not open the saved draft.') + ' Original storage is preserved. Open Project & downloads for a backup, then choose Keep this project to resume autosave.', true);
-      }
-    }
-    const midiToFreq = m => 440 * Math.pow(2, (m - 69) / 12);
-
-    function mulberry32(seed) {
-      let t = seed >>> 0;
-      return function() {
-        t += 0x6D2B79F5;
-        let r = Math.imul(t ^ (t >>> 15), 1 | t);
-        r ^= r + Math.imul(r ^ (r >>> 7), 61 | r);
-        return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
-      };
-    }
-
-    const pick = (rng, a) => a[Math.floor(rng() * a.length)];
-    const chance = (rng, p) => rng() < p;
-
-    function noteNameFromMidi(midi) {
-      const name = NOTES[((midi % 12) + 12) % 12];
-      const octave = Math.floor(midi / 12) - 1;
-      return `${name}${octave}`;
-    }
-
-    function prettyScaleName(scale) {
-      return scale
-        .split("_")
-        .map(part => part.charAt(0).toUpperCase() + part.slice(1))
-        .join(" ");
-    }
-
-    function createBitCrusher(ctx, amount) {
-      const node = ctx.createScriptProcessor(512, 1, 1);
-      const bits = Math.max(1, Math.round(16 - amount * 12));
-      const normFreq = Math.max(0.03, 1 - amount * 0.88);
-      let phaser = 0, last = 0;
-      node.onaudioprocess = e => {
-        const i = e.inputBuffer.getChannelData(0);
-        const o = e.outputBuffer.getChannelData(0);
-        const step = Math.pow(0.5, bits);
-        for (let n = 0; n < i.length; n++) {
-          phaser += normFreq;
-          if (phaser >= 1) {
-            phaser -= 1;
-            last = step * Math.floor(i[n] / step + 0.5);
-          }
-          o[n] = last;
-        }
-      };
-      return node;
-    }
-
-    function initAudio() {
-      if (state.audio) return;
-      const AC = window.AudioContext || window.webkitAudioContext;
-      const ctx = new AC();
-      const master = ctx.createGain();
-      const dry = ctx.createGain();
-      const delay = ctx.createDelay(0.4);
-      const feedback = ctx.createGain();
-      const wet = ctx.createGain();
-      const filter = ctx.createBiquadFilter();
-      const crusher = createBitCrusher(ctx, state.params.crunch);
-      const analyser = ctx.createAnalyser();
-
-      master.gain.value = 0;
-      dry.gain.value = 0.82;
-      wet.gain.value = state.params.echo;
-      delay.delayTime.value = 0.18;
-      feedback.gain.value = 0.25;
-
-      delay.connect(feedback);
-      feedback.connect(delay);
-      delay.connect(wet);
-
-      filter.type = "lowpass";
-      filter.frequency.value = 6800;
-
-      dry.connect(filter);
-      dry.connect(delay);
-      wet.connect(filter);
-      filter.connect(crusher);
-      crusher.connect(analyser);
-      analyser.connect(master);
-      master.connect(ctx.destination);
-
-      analyser.fftSize = 1024;
-
-      state.audio = { ctx, master, dry, delay, feedback, wet, filter, crusher, analyser, sources: new Map(), crusherAmount: state.params.crunch };
-      state.analyserData = new Uint8Array(analyser.frequencyBinCount);
-      updateFx();
-      startVisualizer();
-    }
-
-    function resetCrusher() {
-      if (!state.audio) return;
-      const { ctx, filter, analyser, wet, dry, delay, crusher } = state.audio;
-      try {
-        dry.disconnect();
-        wet.disconnect();
-        filter.disconnect();
-        crusher.disconnect();
-      } catch {}
-
-      const newCrusher = createBitCrusher(ctx, state.params.crunch);
-      dry.connect(filter);
-      dry.connect(delay);
-      wet.connect(filter);
-      filter.connect(newCrusher);
-      newCrusher.connect(analyser);
-      state.audio.crusher = newCrusher;
-    }
-
-    function updateFx() {
-      if (!state.audio) return;
-      state.audio.wet.gain.value = state.params.echo;
-      state.audio.delay.delayTime.value = Math.min(0.3, 60 / state.params.tempo / 2);
-      state.audio.feedback.gain.value = 0.15 + state.params.echo * 0.55;
-      state.audio.filter.frequency.value = 3500 + (1 - state.params.crunch) * 4200;
-      if (state.audio.crusherAmount !== state.params.crunch) {
-        resetCrusher(); state.audio.crusherAmount = state.params.crunch;
-      }
-    }
-
-    function getScaleMidis(root, scale, octave) {
-      const rootIndex = NOTES.indexOf(root);
-      const intervals = SCALES[scale] || SCALES.minor;
-      const base = 12 * (octave + 1) + rootIndex;
-      const out = [];
-      for (let oct = 0; oct < 3; oct++) intervals.forEach(i => out.push(base + i + oct * 12));
-      return out;
-    }
-
-    function generateLoopFromParams(p, fixedProgression = null) {
-      const rng = mulberry32(Number(p.seed) || 1);
-      const totalSteps = p.bars * 16;
-      const leadScale = getScaleMidis(p.key, p.scale, p.octave);
-      const bassScale = getScaleMidis(p.key, p.scale, Math.max(1, p.octave - 2));
-      const chordDegrees = [0, 3, 4, 5];
-      const generatedProgression = Array.from({ length: p.bars }, () => pick(rng, chordDegrees));
-      const progression = fixedProgression ? [...fixedProgression] : generatedProgression;
-      const lead = [];
-      const bass = [];
-      const drums = [];
-      const harmony = [];
-      let prevLead = leadScale[0];
-
-      for (let step = 0; step < totalSteps; step++) {
-        const bar = Math.floor(step / 16);
-        const pos = step % 16;
-        const strongBeat = pos % 4 === 0;
-        const offbeat = pos % 2 === 1;
-        const degree = progression[bar % progression.length];
-        const chordPool = [degree, degree + 2, degree + 4].map(i => leadScale[i % leadScale.length]);
-        const melodicPool = [...new Set([
-          leadScale[degree % leadScale.length],
-          leadScale[(degree + 1) % leadScale.length],
-          leadScale[(degree + 2) % leadScale.length],
-          leadScale[(degree + 4) % leadScale.length],
-          leadScale[(degree + 6) % leadScale.length]
-        ])].sort((a, b) => a - b);
-
-        let leadNote = null;
-        const shouldPlay = chance(rng, Math.min(0.97, p.density + (strongBeat ? 0.16 : 0) - (offbeat ? 0.06 : 0)));
-        if (shouldPlay) {
-          let candidate = pick(rng, chance(rng, p.arpBias) ? chordPool : melodicPool);
-          if (chance(rng, p.variation * 0.65)) candidate += pick(rng, [-12, 0, 0, 12]);
-          while (Math.abs(candidate - prevLead) > 8) candidate += candidate > prevLead ? -12 : 12;
-          prevLead = candidate;
-          leadNote = {
-            midi: candidate,
-            len: strongBeat ? 1 : (chance(rng, 0.14) ? 2 : 1),
-            vel: strongBeat ? 0.9 : 0.74
-          };
-        }
-        lead.push(leadNote);
-
-        let bassNote = null;
-        if (strongBeat || chance(rng, 0.16 + p.variation * 0.24)) {
-          const bassDegree = chance(rng, 0.18 + p.variation * 0.3) ? degree + 4 : degree;
-          bassNote = {
-            midi: bassScale[bassDegree % bassScale.length] - 12,
-            len: strongBeat ? 2 : 1,
-            vel: strongBeat ? 0.86 : 0.68
-          };
-        }
-        bass.push(bassNote);
-
-        drums.push({
-          kick: strongBeat || (pos === 10 && chance(rng, 0.45 + p.variation * 0.3)),
-          snare: pos === 4 || pos === 12 || (chance(rng, p.variation * 0.16) && (pos === 7 || pos === 15)),
-          hat: chance(rng, 0.52 + p.density * 0.3) || pos % 4 === 2
-        });
-
-        let harmonyNotes = null;
-        if (pos === 0 || pos === 8 || (chance(rng, p.variation * 0.12) && pos === 12)) {
-          const root = leadScale[degree % leadScale.length] - 12;
-          const minorish = [
-            "minor", "harmonic_minor", "melodic_minor", "dorian", "phrygian",
-            "locrian", "hungarian_minor", "persian", "romanian_minor",
-            "ukrainian_dorian", "blues", "phrygian_dominant", "altered",
-            "iwato", "in_sen"
-          ];
-          harmonyNotes = [root, root + (minorish.includes(p.scale) ? 3 : 4), root + 7];
-        }
-        harmony.push(harmonyNotes);
-      }
-
-      return { lead, bass, drums, harmony, progression, totalSteps };
-    }
-
-    function generateLoop() {
-      state.transportVisual = null;
-      state.loop = generateLoopFromParams(state.params);
-      refreshUI();
-    }
-
-    function readInputs() {
-      Object.assign(state.params, {
-        key: ui.keySelect.value,
-        scale: ui.scaleSelect.value,
-        tempo: +ui.tempoRange.value,
-        bars: +ui.barsRange.value,
-        swing: +ui.swingRange.value,
-        density: +ui.densityRange.value,
-        variation: +ui.variationRange.value,
-        octave: +ui.octaveRange.value,
-        arpBias: +ui.arpRange.value,
-        echo: +ui.echoRange.value,
-        crunch: +ui.bitcrushRange.value,
-        seed: Math.min(999999, Math.max(1, Math.round(+ui.seedInput.value || 1))),
-        leadWave: ui.leadWaveSelect.value,
-        bassWave: ui.bassWaveSelect.value,
-        leadOn: ui.leadToggle.checked,
-        bassOn: ui.bassToggle.checked,
-        drumsOn: ui.drumsToggle.checked,
-        harmonyOn: ui.harmonyToggle.checked
-      });
-      state.playMode = ui.modeTimeline.checked ? "timeline" : "loop";
-    }
-
-    function syncInputs() {
-      const p = state.params;
-      ui.keySelect.value = p.key;
-      ui.scaleSelect.value = p.scale;
-      ui.tempoRange.value = p.tempo;
-      ui.barsRange.value = p.bars;
-      ui.swingRange.value = p.swing;
-      ui.densityRange.value = p.density;
-      ui.variationRange.value = p.variation;
-      ui.octaveRange.value = p.octave;
-      ui.arpRange.value = p.arpBias;
-      ui.echoRange.value = p.echo;
-      ui.bitcrushRange.value = p.crunch;
-      ui.seedInput.value = p.seed;
-      ui.leadWaveSelect.value = p.leadWave;
-      ui.bassWaveSelect.value = p.bassWave;
-      ui.leadToggle.checked = p.leadOn;
-      ui.bassToggle.checked = p.bassOn;
-      ui.drumsToggle.checked = p.drumsOn;
-      ui.harmonyToggle.checked = p.harmonyOn;
-      ui.modeLoop.checked = state.playMode === "loop";
-      ui.modeTimeline.checked = state.playMode === "timeline";
-      refreshUI();
-    }
-
-    function getTimelineDurationSeconds() {
-      return state.timeline.reduce((s, c) => s + c.loop.totalSteps * (60 / c.params.tempo / 4), 0);
-    }
-
-    function previewClip() {
-      return state.playMode === 'timeline' ? state.timeline[state.isPlaying || state.isStarting ? state.activeTimelineClipIndex : 0] : {params:state.params,loop:state.loop};
-    }
-
-    function refreshPreview(clip = previewClip()) {
-      const p = clip?.params;
-      ui.previewLabel.textContent = state.playMode === 'timeline' ? 'Arrangement preview' : 'Your loop';
-      ui.songTitle.textContent = p ? (state.playMode === 'timeline' ? clip.name : `${p.key} ${prettyScaleName(p.scale)} loop`) : 'Empty arrangement';
-      ui.metaTempo.textContent = p ? `${p.tempo} BPM` : 'Add your first clip';
-      ui.metaBars.textContent = p ? `${p.bars} ${p.bars === 1 ? 'bar' : 'bars'}` : '';
-      ui.metaMode.textContent = state.playMode === 'timeline' ? 'Arrangement' : 'This loop';
-      if (!state.isPlaying) {
-        ui.currentBar.textContent = p ? `1 / ${p.bars}` : '—';
-        ui.currentStep.textContent = p ? '1 / 16' : '—';
-      }
-    }
-
-    const layerNames = ['lead', 'bass', 'drums', 'harmony'];
-    function activeLayerCount() {
-      return layerNames.filter(track => state.params[track + 'On']).length;
-    }
-
-    function updateLayerControls() {
-      const active = activeLayerCount();
-      const silent = state.playMode === 'loop' && !active;
-      const status = active ? `${active} of ${layerNames.length} on` : 'All muted';
-      if (ui.layerStatus.textContent !== status) ui.layerStatus.textContent = status;
-      ui.layerStatus.toggleAttribute('data-muted', !active);
-      ui.unmuteAll.disabled = active === layerNames.length;
-      ui.layerLink.hidden = !silent;
-    }
-
-    function updatePlaybackControls() {
-      const empty = state.playMode === 'timeline' && !state.timeline.length;
-      const silent = state.playMode === 'loop' && !activeLayerCount();
-      ui.playBtn.textContent = state.isStarting ? 'Starting…' : state.isPlaying ? 'Playing' : state.playMode === 'timeline' ? '▶ Play arrangement' : '▶ Play loop';
-      ui.playBtn.disabled = empty || state.isPlaying || state.isStarting;
-      ui.stopBtn.disabled = !state.isPlaying && !state.isStarting;
-      ui.playState.textContent = state.isStarting ? 'Starting' : state.isPlaying ? 'Playing' : 'Ready';
-      ui.transportHint.textContent = empty ? 'Save a loop, then Add to arrangement to hear a song.' : silent ? 'All layers are muted.' : state.playMode === 'timeline' ? 'Clips play in order and repeat. Choose This loop to hear editor changes.' : state.isPlaying ? 'Looping. Changes apply during playback.' : 'Press Play to hear this loop.';
-      ui.clearTimelineBtn.disabled = !state.timeline.length;
-      ui.exportTimelineBtn.disabled = !state.timeline.length;
-      ui.saveLoopBtn.textContent = state.playMode === 'timeline' ? 'Save editor loop' : 'Save loop';
-    }
-
-    function refreshUI() {
-      const p = state.params;
-      ui.tempoValue.textContent = `${p.tempo} BPM`;
-      ui.barsValue.textContent = String(p.bars);
-      ui.swingValue.textContent = `${Math.round(p.swing * 100)}%`;
-      ui.densityValue.textContent = `${Math.round(p.density * 100)}%`;
-      ui.variationValue.textContent = `${Math.round(p.variation * 100)}%`;
-      ui.octaveValue.textContent = String(p.octave);
-      ui.arpValue.textContent = `${Math.round(p.arpBias * 100)}%`;
-      ui.echoValue.textContent = `${Math.round(p.echo * 100)}%`;
-      ui.bitcrushValue.textContent = `${Math.round(p.crunch * 100)}%`;
-
-      ui.metaScale.textContent = prettyScaleName(p.scale);
-      ui.metaSeed.textContent = `Seed ${p.seed}`;
-
-      ui.moodLabel.textContent = `${Math.round(p.density * 100)}% note density`;
-      ui.moodDetail.textContent = `${p.leadWave[0].toUpperCase() + p.leadWave.slice(1)} lead with ${Math.round(p.swing * 100)}% swing and ${Math.round(p.variation * 100)}% variation.`;
-      ui.loopSummary.textContent = `Generated ${p.key} ${prettyScaleName(p.scale)} loop with ${p.leadOn ? "lead" : "no lead"}, ${p.bassOn ? "bass" : "no bass"}, ${p.drumsOn ? "drums" : "no drums"}, and ${p.harmonyOn ? "harmony pads" : "no harmony"}.`;
-      ui.timelineCount.textContent = `${state.timeline.length} ${state.timeline.length === 1 ? 'clip' : 'clips'}`;
-      ui.timelineDuration.textContent = `${getTimelineDurationSeconds().toFixed(1)}s total`;
-
-      updateLayerControls();
-      updateVariationChoices();
-      refreshPreview();
-      updatePlaybackControls();
-      renderStepGrids(previewClip()?.loop);
-      renderLibrary();
-      renderTimeline();
-      scheduleProjectSave();
-    }
-
-    function updateVariationChoices() {
-      const selected = Number(ui.variationBar.value);
-      if (ui.variationBar.options.length !== state.params.bars + 1) {
-        ui.variationBar.replaceChildren();
-        for (let bar = -1; bar < state.params.bars; bar++) {
-          const option = document.createElement('option');
-          option.value = String(bar); option.textContent = bar < 0 ? 'Whole loop' : `Bar ${bar + 1}`;
-          ui.variationBar.appendChild(option);
-        }
-        ui.variationBar.value = selected < state.params.bars ? String(selected) : '-1';
-      }
-      const track = ui.variationTrack.value;
-      const enabled = state.params[track + 'On'];
-      ui.unmuteTrack.hidden = enabled;
-      ui.unmuteTrack.textContent = 'Unmute ' + track;
-      ui.varyBtn.textContent = `Vary ${track}${enabled ? '' : ' (muted)'}`;
-    }
-
-    function varyCurrentLayer() {
-      const track = ui.variationTrack.value, bar = Number(ui.variationBar.value), amount = Number(ui.variationAmount.value);
-      const seed = Math.floor(Math.random() * 999999) + 1;
-      const candidate = generateLoopFromParams({...state.params, seed}, state.loop.progression);
-      if (track === 'harmony') {
-        const rng = mulberry32(seed);
-        candidate.harmony = candidate.harmony.map(chord => {
-          if (!chord) return null;
-          const notes = [...chord];
-          for (let turns = Math.floor(rng() * notes.length); turns > 0; turns--) notes.push(notes.shift() + 12);
-          while (Math.max(...notes) > 127) for (let i = 0; i < notes.length; i++) notes[i] -= 12;
-          return notes;
-        });
-      }
-      const result = MusicVariation.vary(state.loop, candidate, {track, bar, amount, seed});
-      if (!result.changed) { ui.variationStatus.textContent = 'No different steps this time. Try again.'; return; }
-      rememberProject();
-      state.loop = result.loop; state.transportVisual = null;
-      refreshUI();
-      const location = bar < 0 ? 'whole loop' : `bar ${bar + 1}`;
-      ui.variationStatus.textContent = `${result.changed} ${track} ${result.changed === 1 ? 'step' : 'steps'} changed · ${location}. Undo to compare.${state.playMode === 'timeline' ? ' Choose This loop to hear this edit.' : ''}`;
-    }
-
-    function randomizeSettings() {
-      rememberProject();
-      const rng = mulberry32(Date.now() % 1000000);
-      Object.assign(state.params, {
-        key: pick(rng, NOTES),
-        scale: pick(rng, Object.keys(SCALES)),
-        tempo: Math.floor(85 + rng() * 90),
-        bars: pick(rng, [2, 4, 4, 8]),
-        swing: +(rng() * 0.28).toFixed(2),
-        density: +(0.35 + rng() * 0.58).toFixed(2),
-        variation: +(rng() * 0.9).toFixed(2),
-        octave: pick(rng, [3, 4, 4, 5]),
-        arpBias: +(rng() * 0.95).toFixed(2),
-        echo: +(rng() * 0.35).toFixed(2),
-        crunch: +(rng() * 0.9).toFixed(2),
-        seed: Math.floor(1 + rng() * 999999),
-        leadWave: pick(rng, ["square", "triangle", "sawtooth"]),
-        bassWave: pick(rng, ["triangle", "square", "sawtooth"]),
-        leadOn: chance(rng, 0.92),
-        bassOn: chance(rng, 0.95),
-        drumsOn: true,
-        harmonyOn: chance(rng, 0.85)
-      });
-      syncInputs();
-      generateLoop();
-      if (state.audio) updateFx();
-    }
-
-    function saveCurrentLoop() {
-      if (state.savedLoops.length >= MusicProject.MAX_CLIPS) { projectStatus('The library holds 64 clips. Remove an unused clip first.', true); return; }
-      rememberProject();
-      readInputs();
-      const name = ui.loopNameInput.value.trim() || `Loop ${state.savedLoops.length + 1}`;
-      const loop = state.loop || generateLoopFromParams(state.params);
-      state.loop = loop;
-      state.savedLoops.unshift({ id: uid("loop"), name, params: clone(state.params), loop: clone(loop) });
-      refreshUI();
-      ui.clipStatus.textContent = `Saved “${name}”. Add it to your arrangement below.`;
-    }
-
-    function loadLoop(id) {
-      const item = state.savedLoops.find(x => x.id === id);
-      if (!item) return;
-      rememberProject();
-      state.params = clone(item.params);
-      state.loop = clone(item.loop);
-      ui.loopNameInput.value = item.name;
-      state.playMode = 'loop';
-      stopPlayback();
-      syncInputs();
-      refreshUI();
-      projectStatus(`Editing a copy of “${item.name}”. Save loop to keep a new version.`);
-      ui.keySelect.focus();
-    }
-
-    function duplicateToTimeline(id) {
-      const item = state.savedLoops.find(x => x.id === id);
-      if (!item) return;
-      if (state.timeline.length >= MusicProject.MAX_CLIPS) { projectStatus('The arrangement holds 64 clips. Remove a clip first.', true); return; }
-      rememberProject();
-      state.timeline.push({ ...clone(item), id: uid("clip") });
-      refreshUI();
-      ui.clipStatus.textContent = `Added “${item.name}” · ${state.timeline.length} ${state.timeline.length === 1 ? 'clip' : 'clips'} in your arrangement.`;
-      ui.savedLoops.querySelector(`[data-loop-id="${id}"] button:nth-child(2)`)?.focus({preventScroll:true});
-    }
-
-    function removeTimelineItem(id) {
-      if (!state.timeline.some(clip => clip.id === id)) return;
-      rememberProject();
-      state.timeline = state.timeline.filter(x => x.id !== id);
-      if (state.playMode === "timeline" && !state.timeline.length) stopPlayback();
-      refreshUI();
-    }
-
-    function moveTimelineItem(fromId, toId) {
-      const from = state.timeline.findIndex(x => x.id === fromId);
-      const to = state.timeline.findIndex(x => x.id === toId);
-      if (from < 0 || to < 0 || from === to) return;
-      rememberProject();
-      const [moved] = state.timeline.splice(from, 1);
-      state.timeline.splice(to, 0, moved);
-      refreshUI();
-    }
-
-    function moveTimelineBy(id, direction) {
-      const index = state.timeline.findIndex(clip => clip.id === id);
-      const target = state.timeline[index + direction];
-      if (index < 0 || !target) return;
-      moveTimelineItem(id, target.id);
-      const item = ui.timelineItems.querySelector(`[data-timeline-id="${id}"]`);
-      const preferred = item?.querySelector(`[data-move="${direction}"]`);
-      const fallback = item?.querySelector(`[data-move="${-direction}"]`);
-      (preferred && !preferred.disabled ? preferred : fallback)?.focus({preventScroll:true});
-    }
-
-    function preserveClipFocus(container, attribute) {
-      const active = document.activeElement;
-      const card = active?.closest(`[${attribute}]`);
-      if (!card || !container.contains(card)) return () => {};
-      const id = card.getAttribute(attribute), index = [...container.children].indexOf(card);
-      const buttonIndex = [...card.querySelectorAll('button')].indexOf(active);
-      return () => {
-        const replacement = container.querySelector(`[${attribute}="${id}"]`) || container.children[Math.min(index,container.children.length-1)];
-        const buttons = replacement?.querySelectorAll('button') || [];
-        const preferred = buttons[buttonIndex];
-        (preferred && !preferred.disabled ? preferred : [...buttons].find(button => !button.disabled) || ui.undoProjectBtn).focus({preventScroll:true});
-      };
-    }
-
-    function renderLibrary() {
-      const restoreFocus = preserveClipFocus(ui.savedLoops,'data-loop-id');
-      ui.savedLoops.innerHTML = "";
-      if (!state.savedLoops.length) {
-        ui.savedLoops.innerHTML = '<div class="small empty-state">No saved loops. Enter a name and select Save loop.</div>';
-        restoreFocus();
-        return;
-      }
-
-      state.savedLoops.forEach(loop => {
-        const duration = (loop.loop.totalSteps * (60 / loop.params.tempo / 4)).toFixed(1);
-        const card = document.createElement("div");
-        card.className = "loop-chip";
-        card.draggable = true;
-        card.dataset.loopId = loop.id;
-        card.innerHTML = `
-          <div class="loop-top">
-            <div>
-              <div class="loop-name"></div>
-              <div class="small">${loop.params.key} ${prettyScaleName(loop.params.scale)} · ${loop.params.tempo} BPM</div>
-            </div>
-            <div class="pill">${loop.params.bars} bars</div>
-          </div>
-          <div class="loop-meta">
-            <span class="pill">${duration}s</span>
-          </div>
-          <div class="loop-actions">
-            <button class="ghost">Edit copy</button>
-            <button class="ghost">Add to arrangement</button>
-            <button class="stop">Remove</button>
-          </div>
-        `;
-        card.querySelector(".loop-name").textContent = loop.name;
-        const [loadBtn, addBtn, deleteBtn] = card.querySelectorAll("button");
-        loadBtn.onclick = () => loadLoop(loop.id);
-        addBtn.onclick = () => duplicateToTimeline(loop.id);
-        deleteBtn.onclick = () => { rememberProject(); state.savedLoops = state.savedLoops.filter(item => item.id !== loop.id); refreshUI(); projectStatus('Removed from saved clips. Arrangement copies are unchanged. Undo restores it.'); ui.undoProjectBtn.focus(); };
-        card.addEventListener("dragstart", () => { state.draggedLoopId = loop.id; });
-        card.addEventListener("dragend", () => { state.draggedLoopId = null; });
-        ui.savedLoops.appendChild(card);
-      });
-      restoreFocus();
-    }
-
-    function renderTimeline() {
-      const restoreFocus = preserveClipFocus(ui.timelineItems,'data-timeline-id');
-      ui.timelineItems.innerHTML = "";
-      ui.timelineEmpty.classList.toggle("hidden", state.timeline.length > 0);
-
-      state.timeline.forEach((clip, index) => {
-        const item = document.createElement("div");
-        item.className = "timeline-item" + ((state.isPlaying || state.isStarting) && state.playMode === "timeline" && index === state.activeTimelineClipIndex ? " playing" : "");
-        item.draggable = true;
-        item.dataset.timelineId = clip.id;
-        item.innerHTML = `
-          <div class="timeline-order">#${index + 1}</div>
-          <div class="loop-name"></div>
-          <div class="loop-meta">
-            <span class="pill">${clip.params.key} ${prettyScaleName(clip.params.scale)}</span>
-            <span class="pill">${clip.params.tempo} BPM</span>
-            <span class="pill">${clip.params.bars} bars</span>
-          </div>
-          <div class="timeline-actions">
-            <button class="secondary" data-play-clip>▶ Play from here</button>
-            <button class="ghost">Edit copy</button>
-            <button class="ghost">Copy</button>
-            <button class="stop">Remove</button>
-            <button class="ghost" data-move="-1" aria-label="Move clip earlier">↑</button>
-            <button class="ghost" data-move="1" aria-label="Move clip later">↓</button>
-          </div>
-        `;
-        item.querySelector(".loop-name").textContent = clip.name;
-
-        const [playBtn, editBtn, copyBtn, removeBtn, earlierBtn, laterBtn] = item.querySelectorAll("button");
-        playBtn.setAttribute('aria-label', `Play arrangement from ${clip.name}`);
-        playBtn.onclick = () => playTimelineFrom(clip.id);
-        earlierBtn.disabled = index === 0;
-        laterBtn.disabled = index === state.timeline.length - 1;
-        earlierBtn.onclick = () => moveTimelineBy(clip.id, -1);
-        laterBtn.onclick = () => moveTimelineBy(clip.id, 1);
-        editBtn.onclick = () => {
-          rememberProject();
-          state.params = clone(clip.params);
-          state.loop = clone(clip.loop);
-          ui.loopNameInput.value = clip.name;
-          state.playMode = "loop";
-          stopPlayback();
-          syncInputs();
-          refreshUI();
-          projectStatus(`Editing a copy of “${clip.name}”. Save loop to keep a new version.`);
-          ui.keySelect.focus();
-        };
-        copyBtn.onclick = () => {
-          if (state.timeline.length >= MusicProject.MAX_CLIPS) { projectStatus('The arrangement holds 64 clips. Remove a clip first.', true); return; }
-          rememberProject();
-          state.timeline.splice(index + 1, 0, { ...clone(clip), id: uid("clip") });
-          refreshUI();
-        };
-        removeBtn.onclick = () => removeTimelineItem(clip.id);
-
-        item.addEventListener("dragstart", () => { state.draggedTimelineId = clip.id; });
-        item.addEventListener("dragend", () => { state.draggedTimelineId = null; });
-        item.addEventListener("dragover", e => e.preventDefault());
-        item.addEventListener("drop", e => {
-          e.preventDefault();
-          if (state.draggedTimelineId) moveTimelineItem(state.draggedTimelineId, clip.id);
-        });
-
-        ui.timelineItems.appendChild(item);
-      });
-      restoreFocus();
-    }
-
-    ui.timelineDropzone.addEventListener("dragover", e => {
-      e.preventDefault();
-      ui.timelineDropzone.classList.add("dragover");
-    });
-
-    ui.timelineDropzone.addEventListener("dragleave", () => ui.timelineDropzone.classList.remove("dragover"));
-
-    ui.timelineDropzone.addEventListener("drop", e => {
-      e.preventDefault();
-      ui.timelineDropzone.classList.remove("dragover");
-      if (state.draggedLoopId) duplicateToTimeline(state.draggedLoopId);
-    });
-
-    function getSequence() {
-      return state.playMode === "timeline"
-        ? state.timeline
-        : [{
-            id: "current",
-            name: ui.loopNameInput.value.trim() || "Current Loop",
-            params: state.params,
-            loop: state.loop
-          }];
-    }
-
-    function getSequenceTotalSteps() {
-      return getSequence().reduce((s, c) => s + c.loop.totalSteps, 0);
-    }
-
-    function clearTimeline() {
-      if (state.timeline.length) rememberProject();
-      if (state.playMode === "timeline") stopPlayback();
-      state.timeline = [];
-      refreshUI();
-    }
-
-    function findClipAndLocalStep(globalStep) {
-      const seq = getSequence();
-      let cursor = 0;
-      for (let i = 0; i < seq.length; i++) {
-        if (globalStep < cursor + seq[i].loop.totalSteps) {
-          return { clip: seq[i], clipIndex: i, localStep: globalStep - cursor };
-        }
-        cursor += seq[i].loop.totalSteps;
-      }
-      return { clip: seq[0], clipIndex: 0, localStep: 0 };
-    }
-
-    function trackAudioSource(source, nodes) {
-      const sources = state.audio.sources;
-      sources.set(source, nodes);
-      source.onended = () => {
-        sources.delete(source);
-        for (const node of [source, ...nodes]) { try { node.disconnect(); } catch {} }
-      };
-    }
-
-    function scheduleTone(time, freq, duration, type, volume = 0.25, glide = false) {
-      const { ctx, dry } = state.audio;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = type;
-      osc.frequency.setValueAtTime(freq, time);
-      if (glide) osc.frequency.linearRampToValueAtTime(freq * 0.997, time + duration);
-      gain.gain.setValueAtTime(0.0001, time);
-      gain.gain.exponentialRampToValueAtTime(Math.max(0.0001, volume), time + 0.006);
-      gain.gain.exponentialRampToValueAtTime(0.0001, time + duration);
-      osc.connect(gain);
-      gain.connect(dry);
-      trackAudioSource(osc, [gain]);
-      osc.start(time);
-      osc.stop(time + duration + 0.02);
-    }
-
-    function scheduleNoiseHit(time, duration, volume, filterFreq) {
-      const { ctx, dry } = state.audio;
-      const buffer = ctx.createBuffer(1, Math.floor(ctx.sampleRate * duration), ctx.sampleRate);
-      const ch = buffer.getChannelData(0);
-      for (let i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1;
-      const source = ctx.createBufferSource();
-      const filter = ctx.createBiquadFilter();
-      const gain = ctx.createGain();
-      source.buffer = buffer;
-      filter.type = "bandpass";
-      filter.frequency.setValueAtTime(filterFreq, time);
-      gain.gain.setValueAtTime(volume, time);
-      gain.gain.exponentialRampToValueAtTime(0.0001, time + duration);
-      source.connect(filter);
-      filter.connect(gain);
-      gain.connect(dry);
-      trackAudioSource(source, [filter, gain]);
-      source.start(time);
-      source.stop(time + duration + 0.01);
-    }
-
-    function playLoopStep(loopObj, p, step, when) {
-      const sixteenth = 60 / p.tempo / 4;
-      const lead = loopObj.lead[step];
-      const bass = loopObj.bass[step];
-      const drum = loopObj.drums[step];
-      const harm = loopObj.harmony[step];
-
-      if (p.leadOn && lead) {
-        scheduleTone(when, midiToFreq(lead.midi), sixteenth * Math.max(0.75, lead.len * 0.92), p.leadWave, 0.12 * lead.vel, true);
-      }
-      if (p.bassOn && bass) {
-        scheduleTone(when, midiToFreq(bass.midi), sixteenth * Math.max(0.9, bass.len * 1.35), p.bassWave, 0.14 * bass.vel, false);
-      }
-      if (p.harmonyOn && harm) {
-        harm.forEach((midi, idx) => {
-          scheduleTone(when, midiToFreq(midi), sixteenth * 6.5, idx === 0 ? "triangle" : "square", idx === 0 ? 0.03 : 0.022, false);
-        });
-      }
-      if (p.drumsOn && drum) {
-        if (drum.kick) {
-          const { ctx, dry } = state.audio;
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.type = "sine";
-          osc.frequency.setValueAtTime(130, when);
-          osc.frequency.exponentialRampToValueAtTime(42, when + 0.09);
-          gain.gain.setValueAtTime(0.25, when);
-          gain.gain.exponentialRampToValueAtTime(0.0001, when + 0.12);
-          osc.connect(gain);
-          gain.connect(dry);
-          trackAudioSource(osc, [gain]);
-          osc.start(when);
-          osc.stop(when + 0.14);
-        }
-        if (drum.snare) scheduleNoiseHit(when, 0.11, 0.11, 1800);
-        if (drum.hat) scheduleNoiseHit(when, 0.035, 0.05, 6000);
-      }
-    }
-
-    function scheduleAhead() {
-      if (!state.audio || !state.isPlaying) return;
-      const { ctx } = state.audio;
-      const totalSteps = getSequenceTotalSteps();
-      if (!totalSteps) return;
-
-      while (state.nextStepTime < ctx.currentTime + 0.13) {
-        const { clip, clipIndex, localStep } = findClipAndLocalStep(state.stepIndex);
-        const sixteenth = 60 / clip.params.tempo / 4;
-        const swingOffset = (localStep % 2 === 1) ? clip.params.swing * sixteenth : 0;
-        playLoopStep(clip.loop, clip.params, localStep, state.nextStepTime + swingOffset);
-        state.nextStepTime += sixteenth;
-        state.activeTimelineClipIndex = clipIndex;
-        state.stepIndex++;
-
-        if (state.playMode === "timeline") {
-          if (state.stepIndex >= totalSteps) state.stepIndex = 0;
-        } else if (state.stepIndex >= clip.loop.totalSteps) {
-          state.stepIndex = 0;
-        }
-      }
-    }
-
-    function transportTick() {
-      const totalSteps = getSequenceTotalSteps();
-      if (!totalSteps) return;
-      const { clip, clipIndex, localStep } = findClipAndLocalStep(Math.min(state.stepIndex, totalSteps - 1));
-      const previous = state.transportVisual;
-      if (previous && previous.loop === clip.loop && previous.clipIndex === clipIndex && previous.localStep === localStep) return;
-      state.transportVisual = { loop: clip.loop, clipIndex, localStep };
-      state.activeTimelineClipIndex = clipIndex;
-      state.currentBar = Math.floor(localStep / 16);
-      state.currentStepInBar = localStep % 16;
-      ui.currentBar.textContent = `${state.currentBar + 1} / ${clip.params.bars}`;
-      ui.currentStep.textContent = `${state.currentStepInBar + 1} / 16`;
-      refreshPreview(clip);
-      renderStepGrids(clip.loop);
-      if (!previous || previous.clipIndex !== clipIndex) renderTimeline();
-    }
-
-    function startTransportLoop() {
-      if (state.intervalId) clearInterval(state.intervalId);
-      state.intervalId = setInterval(() => {
-        scheduleAhead();
-        transportTick();
-      }, 25);
-    }
-
-    function playTimelineFrom(id) {
-      if (!state.timeline.some(clip => clip.id === id)) return;
-      stopPlayback();
-      state.playMode = 'timeline';
-      syncInputs();
-      refreshUI();
-      return startPlayback(id);
-    }
-
-    async function startPlayback(startClipId = null) {
-      if (state.isPlaying || state.isStarting) return;
-      const request = ++playRequest;
-      readInputs();
-      if (state.playMode === "timeline" && !state.timeline.length) {
-        projectStatus('Add a saved loop to the arrangement, or choose This loop.', true);
-        return;
-      }
-      state.isStarting = true;
-      if (startClipId !== null) {
-        state.activeTimelineClipIndex = state.timeline.findIndex(clip => clip.id === startClipId);
-        refreshPreview(); renderStepGrids(previewClip()?.loop); renderTimeline();
-      }
-      updatePlaybackControls();
-      try {
-        initAudio();
-        if (state.audio.ctx.state === "suspended") await state.audio.ctx.resume();
-      } catch (error) {
-        if (request === playRequest) {
-          state.isStarting = false; updatePlaybackControls();
-          if (startClipId !== null) { refreshPreview(); renderStepGrids(previewClip()?.loop); renderTimeline(); }
-          projectStatus('Could not start sound. Try Play again. ' + error.message, true);
-        }
-        return;
-      }
-
-      if (request !== playRequest) return;
-      const startIndex = startClipId === null ? 0 : state.timeline.findIndex(clip => clip.id === startClipId);
-      if (startIndex < 0) {
-        stopPlayback();
-        projectStatus('That clip was removed before playback started. Choose another clip.', true);
-        return;
-      }
-      if (!state.loop) generateLoop();
-      if (state.isPlaying) return;
-
-      state.audio.master.gain.setValueAtTime(.72, state.audio.ctx.currentTime);
-      state.isStarting = false;
-      state.isPlaying = true;
-      state.stepIndex = startClipId === null ? 0 : state.timeline.slice(0,startIndex).reduce((steps,clip) => steps + clip.loop.totalSteps, 0);
-      state.currentBar = 0;
-      state.currentStepInBar = 0;
-      state.activeTimelineClipIndex = startIndex;
-      state.nextStepTime = state.audio.ctx.currentTime + 0.05;
-      startTransportLoop();
-      updatePlaybackControls();
-      if (startClipId !== null) { refreshPreview(); renderStepGrids(previewClip()?.loop); renderTimeline(); }
-    }
-
-    function stopPlayback() {
-      playRequest++;
-      silenceAudio();
-      state.transportVisual = null;
-      state.isPlaying = false;
-      state.isStarting = false;
-      if (state.intervalId) clearInterval(state.intervalId);
-      state.intervalId = null;
-      state.stepIndex = 0;
-      state.currentBar = 0;
-      state.currentStepInBar = 0;
-      state.activeTimelineClipIndex = 0;
-      updatePlaybackControls();
-      refreshPreview();
-      renderStepGrids(previewClip()?.loop);
-      renderTimeline();
-    }
-
-    function silenceAudio() {
-      if (!state.audio?.sources) return;
-      const audio = state.audio, now = audio.ctx.currentTime;
-      audio.master.gain.cancelScheduledValues(now);
-      audio.master.gain.setValueAtTime(0, now);
-      for (const [source, nodes] of audio.sources) {
-        try { source.stop(now); } catch {}
-        for (const node of [source, ...nodes]) { try { node.disconnect(); } catch {} }
-      }
-      audio.sources.clear();
-      // A new echo buffer prevents the stopped loop leaking into a quick restart.
-      audio.dry.disconnect(audio.delay); audio.delay.disconnect(); audio.feedback.disconnect();
-      audio.delay = audio.ctx.createDelay(.4); audio.feedback = audio.ctx.createGain();
-      audio.delay.delayTime.value = Math.min(.3, 60 / state.params.tempo / 2);
-      audio.feedback.gain.value = .15 + state.params.echo * .55;
-      audio.dry.connect(audio.delay); audio.delay.connect(audio.feedback);
-      audio.feedback.connect(audio.delay); audio.delay.connect(audio.wet);
-    }
-
-    function renderStepGrid(container, data, type) {
-      container.innerHTML = "";
-      const barStart = state.currentBar * 16;
-
-      data.slice(barStart, barStart + 16).forEach((item, idx) => {
-        const el = document.createElement("div");
-        const isActive = type === "drums"
-          ? !!(item && (item.kick || item.snare || item.hat))
-          : !!item;
-
-        el.className = "step" + (isActive ? " active" : "") + (state.isPlaying && idx === state.currentStepInBar ? " playing" : "");
-        el.title = type === "drums"
-          ? (item ? `${item.kick ? "Kick " : ""}${item.snare ? "Snare " : ""}${item.hat ? "Hat" : ""}`.trim() || "Rest" : "Rest")
-          : (item ? noteNameFromMidi(item.midi) : "Rest");
-        container.appendChild(el);
-      });
-    }
-
-    function renderStepGrids(loopObj) {
-      if (!loopObj) {
-        for (const grid of [ui.leadSteps,ui.bassSteps,ui.drumSteps]) grid.replaceChildren();
-        return;
-      }
-      renderStepGrid(ui.leadSteps, loopObj.lead, "lead");
-      renderStepGrid(ui.bassSteps, loopObj.bass, "bass");
-      renderStepGrid(ui.drumSteps, loopObj.drums, "drums");
-    }
-
-    function startVisualizer() {
-      const canvas = ui.viz;
-      const ctx2d = canvas.getContext("2d");
-      function draw() {
-        if (!state.audio || !state.analyserData) {
-          state.vizFrame = requestAnimationFrame(draw);
-          return;
-        }
-        state.audio.analyser.getByteFrequencyData(state.analyserData);
-        const w = canvas.width;
-        const h = canvas.height;
-        ctx2d.clearRect(0, 0, w, h);
-
-        ctx2d.fillStyle = "rgba(255,255,255,0.04)";
-        for (let i = 0; i < 16; i++) ctx2d.fillRect(i * (w / 16), 0, 1, h);
-
-        const bw = w / state.analyserData.length;
-        for (let i = 0; i < state.analyserData.length; i++) {
-          const val = state.analyserData[i] / 255;
-          const x = i * bw;
-          const bh = Math.max(2, val * h * 0.95);
-          ctx2d.fillStyle = i % 4 === 0 ? "rgba(124,247,197,0.82)" : "rgba(141,183,255,0.7)";
-          ctx2d.fillRect(x, h - bh, Math.max(1, bw - 1), bh);
-        }
-
-        ctx2d.fillStyle = "rgba(141,183,255,0.24)";
-        ctx2d.fillRect((state.currentStepInBar / 16) * w, 0, w / 16, h);
-        state.vizFrame = requestAnimationFrame(draw);
-      }
-      if (state.vizFrame) cancelAnimationFrame(state.vizFrame);
-      draw();
-    }
-
-    function floatTo16BitPCM(view, offset, input) {
-      for (let i = 0; i < input.length; i++, offset += 2) {
-        const s = Math.max(-1, Math.min(1, input[i]));
-        view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
-      }
-    }
-
-    function writeString(view, offset, string) {
-      for (let i = 0; i < string.length; i++) view.setUint8(offset + i, string.charCodeAt(i));
-    }
-
-    function encodeWav(samples, sampleRate) {
-      const buffer = new ArrayBuffer(44 + samples.length * 2);
-      const view = new DataView(buffer);
-      writeString(view, 0, "RIFF");
-      view.setUint32(4, 36 + samples.length * 2, true);
-      writeString(view, 8, "WAVE");
-      writeString(view, 12, "fmt ");
-      view.setUint32(16, 16, true);
-      view.setUint16(20, 1, true);
-      view.setUint16(22, 1, true);
-      view.setUint32(24, sampleRate, true);
-      view.setUint32(28, sampleRate * 2, true);
-      view.setUint16(32, 2, true);
-      view.setUint16(34, 16, true);
-      writeString(view, 36, "data");
-      view.setUint32(40, samples.length * 2, true);
-      floatTo16BitPCM(view, 44, samples);
-      return new Blob([view], { type: "audio/wav" });
-    }
-
-    function renderSequenceOffline(sequence) {
-      const duration = sequence.reduce((sum, clip) => sum + clip.loop.totalSteps * 60 / clip.params.tempo / 4, 0);
-      if (duration > 600) throw Error('WAV export is limited to ten minutes. Save the project, then export a shorter arrangement.');
-      const sampleRate = 44100;
-      const totalSeconds = Math.max(0.1, sequence.reduce((s, c) => s + c.loop.totalSteps * (60 / c.params.tempo / 4), 0) + 0.6);
-      const totalSamples = Math.ceil(totalSeconds * sampleRate);
-      const mix = new Float32Array(totalSamples);
-      let cursorTime = 0;
-
-      function addPulse(start, freq, duration, volume, wave) {
-        const s0 = Math.floor(start * sampleRate);
-        const s1 = Math.min(totalSamples, Math.floor((start + duration) * sampleRate));
-        for (let i = s0; i < s1; i++) {
-          const t = (i - s0) / sampleRate;
-          const env = Math.exp(-5 * t / Math.max(duration, 0.001));
-          const phase = 2 * Math.PI * freq * t;
-          let sample = 0;
-          if (wave === "square") sample = Math.sin(phase) >= 0 ? 1 : -1;
-          else if (wave === "triangle") sample = 2 * Math.asin(Math.sin(phase)) / Math.PI;
-          else sample = 2 * ((freq * t) % 1) - 1;
-          mix[i] += sample * volume * env;
-        }
-      }
-
-      function addNoise(start, duration, volume, bright = 1) {
-        const s0 = Math.floor(start * sampleRate);
-        const s1 = Math.min(totalSamples, Math.floor((start + duration) * sampleRate));
-        let last = 0;
-        for (let i = s0; i < s1; i++) {
-          const t = (i - s0) / sampleRate;
-          const env = Math.exp(-12 * t / Math.max(duration, 0.001));
-          const white = (Math.random() * 2 - 1) * bright;
-          last = last * 0.2 + white * 0.8;
-          mix[i] += last * volume * env;
-        }
-      }
-
-      sequence.forEach(clip => {
-        const p = clip.params;
-        const loop = clip.loop;
-        const sixteenth = 60 / p.tempo / 4;
-        for (let step = 0; step < loop.totalSteps; step++) {
-          const when = cursorTime + step * sixteenth + ((step % 2 === 1) ? p.swing * sixteenth : 0);
-          const lead = loop.lead[step];
-          const bass = loop.bass[step];
-          const drum = loop.drums[step];
-          const harm = loop.harmony[step];
-
-          if (p.leadOn && lead) addPulse(when, midiToFreq(lead.midi), sixteenth * Math.max(0.75, lead.len * 0.92), 0.12 * lead.vel, p.leadWave);
-          if (p.bassOn && bass) addPulse(when, midiToFreq(bass.midi), sixteenth * Math.max(0.9, bass.len * 1.35), 0.14 * bass.vel, p.bassWave);
-          if (p.harmonyOn && harm) {
-            harm.forEach((midi, idx) => addPulse(when, midiToFreq(midi), sixteenth * 6.5, idx === 0 ? 0.03 : 0.022, idx === 0 ? "triangle" : "square"));
-          }
-          if (p.drumsOn && drum) {
-            if (drum.kick) addPulse(when, 62, 0.12, 0.22, "triangle");
-            if (drum.snare) addNoise(when, 0.11, 0.1, 0.7);
-            if (drum.hat) addNoise(when, 0.035, 0.045, 1.2);
-          }
-        }
-        cursorTime += loop.totalSteps * sixteenth;
-      });
-
-      for (let i = 0; i < mix.length; i++) mix[i] = Math.tanh(mix[i] * 0.9);
-      return encodeWav(mix, sampleRate);
-    }
-
-    function downloadBlob(blob, name) {
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = name;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-    }
-
-    function exportCurrentLoop() {
-      readInputs();
-      const loop = state.loop || generateLoopFromParams(state.params);
-      const name = (ui.loopNameInput.value.trim() || "loop").replace(/\s+/g, "_").toLowerCase();
-      downloadBlob(
-        renderSequenceOffline([{
-          id: "export",
-          name: ui.loopNameInput.value.trim() || "loop",
-          params: clone(state.params),
-          loop: clone(loop)
-        }]),
-        `${name}.wav`
-      );
-    }
-
-    function exportTimeline() {
-      if (!state.timeline.length) {
-        projectStatus('Add a saved loop to the arrangement before downloading its WAV.', true);
-        return;
-      }
-      downloadBlob(renderSequenceOffline(state.timeline), "timeline_arrangement.wav");
-    }
-
-    function bindTooltips() {
-      const tooltip = ui.tooltip;
-      document.querySelectorAll('[data-tooltip]').forEach((target,index) => {
-        const description = document.createElement('span');
-        description.id = `help-${index}`; description.className = 'sr-only';
-        description.textContent = target.dataset.tooltip; document.body.appendChild(description);
-        const control = target.matches('input,select,button') ? target : target.querySelector('input,select,button');
-        control?.setAttribute('aria-describedby',description.id);
-      });
-      function show(target) {
-        const rect = target.getBoundingClientRect();
-        tooltip.textContent = target.dataset.tooltip;
-        tooltip.classList.add('visible');
-        tooltip.style.left = `${Math.max(12,Math.min(rect.left,innerWidth-tooltip.offsetWidth-12))}px`;
-        tooltip.style.top = `${Math.max(12,Math.min(rect.bottom+8,innerHeight-tooltip.offsetHeight-12))}px`;
-      }
-      function hide() { tooltip.classList.remove('visible'); }
-      document.addEventListener("mouseover", e => {
-        const target = e.target.closest("[data-tooltip]");
-        if (target && matchMedia('(hover:hover)').matches) show(target);
-      });
-      document.addEventListener('focusin', e => {
-        const target = e.target.closest('[data-tooltip]');
-        if (target && e.target.matches(':focus-visible')) show(target);
-      });
-      document.addEventListener('mouseout',hide);
-      document.addEventListener('focusout',hide);
-      document.addEventListener('keydown',e => { if (e.key === 'Escape') hide(); });
-      window.addEventListener('scroll',hide,true);
-      window.addEventListener('resize',hide);
-    }
-
-    function bindEvents() {
-      const compose = [ui.keySelect,ui.scaleSelect,ui.barsRange,ui.densityRange,
-        ui.variationRange,ui.octaveRange,ui.arpRange,ui.seedInput];
-      compose.forEach(el => {
-        let editing = false;
-        el.addEventListener('input', () => {
-          if (!editing) { rememberProject(); editing = true; }
-          readInputs(); generateLoop();
-        });
-        el.addEventListener('change', () => {
-          if (!editing) rememberProject();
-          editing = false; readInputs(); generateLoop(); ui.seedInput.value = state.params.seed;
-        });
-      });
-      const layerToggles = [ui.leadToggle, ui.bassToggle, ui.drumsToggle, ui.harmonyToggle];
-      [ui.swingRange,ui.leadWaveSelect,ui.bassWaveSelect,...layerToggles,
-        ui.echoRange,ui.bitcrushRange,ui.tempoRange].forEach(el => {
-        el.addEventListener('input', () => {
-          readInputs(); if (state.audio) updateFx(); refreshUI();
-        });
-      });
-      [ui.modeLoop,ui.modeTimeline].forEach(el => el.addEventListener('change', () => {
-        stopPlayback(); readInputs(); refreshUI();
-      }));
-      ui.variationTrack.addEventListener('change', updateVariationChoices);
-      ui.varyBtn.onclick = varyCurrentLayer;
-
-      ui.playBtn.onclick = () => startPlayback();
-      ui.stopBtn.onclick = stopPlayback;
-      ui.unmuteAll.onclick = () => {
-        const firstMuted = layerToggles.find(toggle => !toggle.checked);
-        for (const toggle of layerToggles) toggle.checked = true;
-        firstMuted?.focus();
-        readInputs();
-        refreshUI();
-      };
-      ui.unmuteTrack.onclick = () => {
-        ui[ui.variationTrack.value + 'Toggle'].checked = true;
-        readInputs();
-        refreshUI();
-        ui.varyBtn.focus();
-      };
-      ui.randomBtn.onclick = randomizeSettings;
-      ui.rerollBtn.onclick = () => {
-        rememberProject();
-        readInputs();
-        state.params.seed = Math.floor(Math.random() * 999999) + 1;
-        ui.seedInput.value = state.params.seed;
-        generateLoop();
-      };
-      ui.saveLoopBtn.onclick = saveCurrentLoop;
-      ui.exportLoopBtn.onclick = () => { try { exportCurrentLoop(); } catch (error) { projectStatus(error.message, true); } };
-      ui.exportTimelineBtn.onclick = () => { try { exportTimeline(); } catch (error) { projectStatus(error.message, true); } };
-      ui.clearTimelineBtn.onclick = clearTimeline;
-      ui.undoProjectBtn.onclick = () => restoreHistory();
-      ui.redoProjectBtn.onclick = () => restoreHistory(true);
-      ui.saveProjectBtn.onclick = () => {
-        try {
-          const saved = MusicProject.validate(captureProject(), Object.keys(SCALES));
-          downloadBlob(new Blob([JSON.stringify(saved,null,2)], {type:'application/json'}), '8bit-music-project.json');
-          projectStatus('Project JSON downloaded.');
-        } catch (error) { projectStatus(error.message, true); }
-      };
-      ui.importProjectBtn.onclick = () => ui.projectFile.click();
-      ui.projectFile.onchange = async () => {
-        const file = ui.projectFile.files[0]; ui.projectFile.value = ''; if (!file) return;
-        const request = ++importRequest, before = JSON.stringify(captureProject());
-        try {
-          if (file.size > MusicProject.MAX_BYTES) throw Error('Project file exceeds 5 MB.');
-          const text = await file.text();
-          if (request !== importRequest) return;
-          const saved = MusicProject.parse(text, Object.keys(SCALES));
-          if (JSON.stringify(captureProject()) !== before) throw Error('The workspace changed while reading the file. Open the backup again when ready.');
-          rememberProject(); applyProject(saved); refreshUI();
-          projectStatus('Project opened. Undo restores your previous workspace.');
-        } catch (error) { if (request === importRequest) projectStatus(error.message + ' Your project is unchanged.', true); }
-      };
-      ui.keepProjectBtn.onclick = () => { autosaveAllowed = true; ui.keepProjectBtn.hidden = true; lastSaved = ''; flushProject(); };
-      ui.loopNameInput.addEventListener('input', scheduleProjectSave);
-      document.addEventListener('keydown', e => {
-        if (e.defaultPrevented || e.altKey || !(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== 'z' || e.target.closest('input,textarea,select,[contenteditable]')) return;
-        e.preventDefault(); restoreHistory(e.shiftKey);
-      });
-      window.addEventListener('pagehide', () => { stopPlayback(); flushProject(); });
-    }
-
-    bindEvents();
-    bindTooltips();
-    syncInputs();
-    generateLoop();
-    loadAutosave();
-    refreshUI();
-  </script>
+  <script src="composer.js"></script>
+  <script src="audio-engine.js"></script>
+  <script src="midi.js"></script>
+  <script src="skyline.js"></script>
+  <script src="sequencer.js"></script>
+  <script src="app.js"></script>
 </body>
 </html>

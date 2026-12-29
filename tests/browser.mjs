@@ -1,18 +1,10 @@
 // Optional development check: Playwright, no production dependency.
 import assert from 'node:assert/strict';
-import { createServer } from 'node:http';
-import { readFile, mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
-const {chromium} = await import(process.env.PLAYWRIGHT_PATH ? pathToFileURL(process.env.PLAYWRIGHT_PATH).href : 'playwright');
+import { chromium, localServer } from './browser-support.mjs';
 const root=path.resolve('.'), output=path.join(root,'test-results'); await mkdir(output,{recursive:true});
-const server=createServer(async(req,res)=>{
-  const pathname=new URL(req.url,'http://localhost').pathname;
-  if (!['/','/index.html','/project-state.js','/pattern-tools.js','/favicon.ico'].includes(pathname)){res.writeHead(404).end();return;}
-  if(pathname==='/favicon.ico'){res.writeHead(204).end();return;}
-  try {res.writeHead(200,{'Content-Type':pathname.endsWith('.js')?'text/javascript':'text/html','Cache-Control':'no-store'});res.end(await readFile(path.join(root,pathname==='/'?'index.html':pathname.slice(1))));}catch{res.writeHead(404).end();}
-});
-await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+const server = await localServer();
 const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{})});
 const report=[];
 try {
@@ -51,16 +43,14 @@ try {
     await page.locator('#undoProjectBtn').click();assert.deepEqual(await page.evaluate(()=>captureProject().loop),original.loop);
     await page.locator('#redoProjectBtn').click();assert.deepEqual(await page.evaluate(()=>captureProject().loop),varied.loop);
     await page.locator('#playBtn').click();await page.waitForFunction(()=>state.isPlaying);
-    const delay=await page.evaluateHandle(()=>state.audio.delay);
+    assert.equal(await page.evaluate(()=>state.audio.master.gain.value),1);
+    const delay=await page.evaluateHandle(()=>state.audio.synth.delay);
     await page.locator('#stopBtn').click();
-    assert.equal(await page.evaluate(old=>state.audio.delay!==old,delay),true);
+    assert.equal(await page.evaluate(old=>state.audio.synth.delay!==old,delay),true);
     await page.locator('#playBtn').click();await page.waitForFunction(()=>state.isPlaying);
     await page.locator('#stopBtn').click();
     await delay.dispose();
-    // AudioParam values reflect the next audio render quantum, not the DOM event turn.
-    await page.waitForFunction(()=>state.audio.master.gain.value===0,{},{timeout:1000});
     assert.deepEqual(await page.evaluate(()=>({playing:state.isPlaying,sources:state.audio.sources.size,output:state.audio.master.gain.value})),{playing:false,sources:0,output:0});
-    await page.locator('#savePanel > summary').click();
     await page.getByRole('textbox',{name:'Loop name',exact:true}).fill('Verse');
     await page.locator('#saveLoopBtn').click();assert.deepEqual(await page.evaluate(()=>state.savedLoops[0].loop),varied.loop);await page.locator('#savedLoops').getByRole('button',{name:'Add to arrangement',exact:true}).click();
     assert.equal(await page.evaluate(()=>document.activeElement.textContent),'Add to arrangement');
@@ -94,6 +84,7 @@ try {
     await page.locator('#savedLoops .loop-chip').first().getByRole('button',{name:'Remove',exact:true}).click();
     assert.equal(await page.locator('#savedLoops .loop-chip').count(),1);assert.equal(await page.locator('#timelineItems .timeline-item').count(),2);
     await page.locator('#undoProjectBtn').click();
+    await page.locator('#savePanel > summary').click();
     const downloadPromise=page.waitForEvent('download');await page.locator('#saveProjectBtn').click();
     const download=await downloadPromise, stream=await download.createReadStream(),chunks=[];for await(const chunk of stream) chunks.push(chunk);
     const exported=Buffer.concat(chunks),saved=JSON.parse(exported.toString());assert.equal(saved.timeline.length,2);assert.equal(saved.savedLoops.length,2);
@@ -112,7 +103,6 @@ try {
     // Corruption recovery uses the previous valid draft and never overwrites the original automatically.
     await page.evaluate(()=>{localStorage.setItem('8bit-music.backup.v1',localStorage.getItem('8bit-music.current.v1'));localStorage.setItem('8bit-music.current.v1','broken');});
     await page.reload();assert.match(await page.locator('#projectStatus').textContent(),/Recovered the previous draft/);
-    await page.locator('#savePanel > summary').click();
     await page.locator('#clearTimelineBtn').click();await page.waitForTimeout(500);
     assert.equal(await page.evaluate(()=>localStorage.getItem('8bit-music.current.v1')),'broken');
     await page.locator('#keepProjectBtn').click();assert.equal(await page.locator('#keepProjectBtn').isVisible(),false);

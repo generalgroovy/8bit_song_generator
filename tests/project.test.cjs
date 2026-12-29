@@ -3,12 +3,10 @@ const assert = require('node:assert/strict');
 const vm = require('node:vm');
 const {readFileSync} = require('node:fs');
 const Project = require('../project-state.js');
-const html = readFileSync(require('node:path').join(__dirname,'..','index.html'),'utf8');
+const appSource = readFileSync(require('node:path').join(__dirname,'..','app.js'),'utf8');
 const clone = value => JSON.parse(JSON.stringify(value));
 const context = vm.createContext({});
-vm.runInContext(html.slice(html.indexOf('    const NOTES ='),html.indexOf('    const ui =')),context);
-vm.runInContext(html.slice(html.indexOf('    function mulberry32'),html.indexOf('    function createBitCrusher')),context);
-vm.runInContext(html.slice(html.indexOf('    function getScaleMidis'),html.indexOf('    function generateLoop()')),context);
+Object.assign(context,require('../composer.js'));
 const scales = vm.runInContext('Object.keys(SCALES)',context);
 function project() {
   const params = {key:'C',scale:'minor',tempo:120,bars:4,swing:.08,density:.68,variation:.46,octave:4,arpBias:.42,echo:.14,crunch:.35,seed:4312,leadWave:'square',bassWave:'triangle',leadOn:true,bassOn:true,drumsOn:true,harmonyOn:true};
@@ -59,7 +57,7 @@ function persistence(store) {
   const p=project(), state={...clone(p),isPlaying:false};
   const ctx=vm.createContext({ui,state,MusicProject:Project,SCALES:Object.fromEntries(scales.map(s=>[s,[]])),clone,
     setTimeout:()=>1,clearTimeout(){},localStorage:{getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v)},stopPlayback(){state.isPlaying=false;},syncInputs(){},updateFx(){},refreshUI(){}});
-  vm.runInContext(html.slice(html.indexOf('    const projectHistory'),html.indexOf('    const midiToFreq')),ctx);
+  vm.runInContext(appSource.slice(appSource.indexOf('const projectHistory'),appSource.indexOf('function initAudio')),ctx);
   return {ui,state,run:s=>vm.runInContext(s,ctx)};
 }
 test('autosave roundtrip and malformed-current recovery preserve original storage until explicitly resumed', () => {
@@ -80,20 +78,20 @@ test('Stop invalidates a pending audio resume before it can restart transport', 
   let resolve, starts=0;
   const state={audio:{ctx:{state:'suspended',resume:()=>new Promise(r=>resolve=r),currentTime:0}},params:{bars:4},loop:{},timeline:[],playMode:'loop',isPlaying:false};
   const ctx=vm.createContext({state,ui:{playState:{},currentBar:{},currentStep:{}},initAudio(){},readInputs(){},generateLoop(){},updatePlaybackControls(){},refreshPreview(){},previewClip(){return {loop:state.loop};},renderStepGrids(){},renderTimeline(){},clearInterval(){},startTransportLoop(){starts++;}});
-  vm.runInContext('let playRequest=0;'+html.slice(html.indexOf('    async function startPlayback('),html.indexOf('    function renderStepGrid(')),ctx);
+  vm.runInContext('let playRequest=0;'+appSource.slice(appSource.indexOf('async function startPlayback('),appSource.indexOf('const sequencer =')),ctx);
   const start=vm.runInContext('startPlayback()',ctx);vm.runInContext('stopPlayback()',ctx);resolve();await start;
   assert.equal(starts,0);assert.equal(state.isPlaying,false);
 });
-test('oversized WAV fails before allocating its audio buffer', () => {
-  const ctx=vm.createContext({});vm.runInContext(html.slice(html.indexOf('    function renderSequenceOffline('),html.indexOf('    function downloadBlob(')),ctx);
-  assert.throws(()=>vm.runInContext('renderSequenceOffline([{loop:{totalSteps:128},params:{tempo:1}}])',ctx),/ten minutes/);
+test('oversized WAV fails before allocating its audio buffer', async () => {
+  const Audio = require('../audio-engine.js');
+  await assert.rejects(Audio.renderWav([{loop:{totalSteps:128},params:{tempo:1}}]),/ten minutes/);
 });
 test('slow imports cannot overwrite subsequent edits or a more recently chosen backup', async () => {
   let current=project(), applies=0, message='';
   const ui={projectFile:{files:[],value:''}};
   const ctx=vm.createContext({ui,MusicProject:Project,SCALES:Object.fromEntries(scales.map(s=>[s,[]])),
     captureProject:()=>clone(current),rememberProject(){},applyProject:p=>{current=p;applies++;},refreshUI(){},projectStatus:m=>message=m});
-  vm.runInContext('let importRequest=0;'+html.slice(html.indexOf('      ui.projectFile.onchange ='),html.indexOf('      ui.keepProjectBtn.onclick')),ctx);
+  vm.runInContext('let importRequest=0;'+appSource.slice(appSource.indexOf('  ui.projectFile.onchange ='),appSource.indexOf('  ui.keepProjectBtn.onclick')),ctx);
   let resolve;
   ui.projectFile.files=[{size:100,text:()=>new Promise(r=>resolve=r)}];
   let pending=ui.projectFile.onchange(); current.name='New edit';resolve(JSON.stringify(project()));await pending;
